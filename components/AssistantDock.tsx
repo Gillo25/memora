@@ -1,0 +1,37 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+/**
+ * Sur grand écran : l'assistant reste à côté du texte.
+ * Sur tablette et téléphone : un bouton flottant ouvre l'assistant par-dessus le texte.
+ */
+export default function AssistantDock({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  return (
+    <>
+      <button type="button" className="fab btn" onClick={() => setOpen(true)} aria-controls="assistant" aria-expanded={open} hidden={open}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 5h16v11H8l-4 4z" />
+        </svg>
+        Mon assistant
+      </button>
+      {open && <div className="sheet-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />}
+      <aside id="assistant" className={open ? "assistant open" : "assistant"} aria-label="Assistant de lecture">
+        <div className="sheet-head">
+          <strong>Mon assistant</strong>
+          <button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>Fermer</button>
+        </div>
+        {children}
+      </aside>
+    </>
+  );
+}

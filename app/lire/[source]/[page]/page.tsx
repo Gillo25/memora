@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import Shell from "@/components/Shell";
+import TutorChat from "@/components/TutorChat";
+import ReadAloud from "@/components/ReadAloud";
+import AssistantDock from "@/components/AssistantDock";
+import { requireUser } from "@/lib/session";
+import { getArticle, isSource, SOURCES } from "@/lib/sources";
+import { homeFor } from "@/lib/users";
+
+export default async function LirePage({ params }: { params: Promise<{ source: string; page: string }> }) {
+  const user = await requireUser();
+  const { source, page } = await params;
+  if (!isSource(source)) notFound();
+  const pageTitle = decodeURIComponent(page);
+  const article = await getArticle(source, pageTitle);
+  const home = homeFor(user);
+  const level = user.level ?? "co";
+
+  if (!article) {
+    return (
+      <Shell user={user} active={home}>
+        <h1>Texte introuvable</h1>
+        <p className="warn">Je n'ai pas pu charger « {pageTitle} ». La source est peut-être indisponible : réessaie dans un moment.</p>
+        <Link href={home} className="btn ghost" style={{ alignSelf: "flex-start" }}>← Retour</Link>
+      </Shell>
+    );
+  }
+
+  const src = SOURCES[article.source];
+  const plain = article.blocks.map((b) => b.text).join(". ");
+  // Regroupe les éléments de liste consécutifs
+  const groups: ({ kind: "list"; items: string[] } | { kind: "block"; type: string; text: string })[] = [];
+  for (const b of article.blocks) {
+    const last = groups[groups.length - 1];
+    if (b.type === "li") {
+      if (last && last.kind === "list") last.items.push(b.text);
+      else groups.push({ kind: "list", items: [b.text] });
+    } else groups.push({ kind: "block", type: b.type, text: b.text });
+  }
+
+  return (
+    <Shell user={user} active={home}>
+      <div className="row between">
+        <Link href={home}>← Ma bibliothèque</Link>
+        <span className="small muted">Source : {src.label} · {src.audience}</span>
+      </div>
+      <div className="reader">
+        <article className="card stack">
+          <h1>{article.title}</h1>
+          <ReadAloud text={plain} targetId="texte" />
+          <div id="texte" className="text">
+            {groups.map((g, i) =>
+              g.kind === "list" ? (
+                <ul key={i}>{g.items.map((it, j) => <li key={j}>{it}</li>)}</ul>
+              ) : g.type === "h2" ? (
+                <h2 key={i}>{g.text}</h2>
+              ) : g.type === "h3" ? (
+                <h3 key={i}>{g.text}</h3>
+              ) : (
+                <p key={i}>{g.text}</p>
+              ),
+            )}
+          </div>
+          <p className="small muted" style={{ borderTop: "1px solid var(--line)", paddingTop: 12 }}>
+            Texte issu de l'article « <a href={article.url} target="_blank" rel="noreferrer">{article.title}</a> » de {src.label},
+            par <a href={article.historyUrl} target="_blank" rel="noreferrer">ses contributeurs</a>, sous licence{" "}
+            <a href={src.licenceUrl} target="_blank" rel="noreferrer">{src.licence}</a>. Mise en page adaptée par Memora (tableaux et images retirés).
+          </p>
+        </article>
+        <AssistantDock>
+          <TutorChat source={article.source} page={article.page} title={article.title} level={level} />
+        </AssistantDock>
+      </div>
+    </Shell>
+  );
+}

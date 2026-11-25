@@ -10,7 +10,7 @@ export default function Bookshelf({ books }: { books: Book[] }) {
   const shown = books.filter((b) => filter === "Tout" || b.subject === filter);
   return (
     <div className="stack">
-      <div className="row" style={{ gap: 8 }} role="group" aria-label="Filtrer par matière">
+      <div className="row filters" style={{ gap: 8 }} role="group" aria-label="Filtrer par matière">
         {(["Tout", ...subjects] as const).map((s) => (
           <button key={s} type="button" className="pill" aria-pressed={filter === s} onClick={() => setFilter(s)}>{s}</button>
         ))}

@@ -19,7 +19,7 @@ export default function SideNav({ items, active, name, role }: { items: Item[]; 
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
         </svg>
-        Menu
+        {open ? "Fermer" : "Menu"}
       </button>
       <div className="collapsible" id="menu-principal">
         <nav aria-label="Navigation principale">
@@ -36,7 +36,7 @@ export default function SideNav({ items, active, name, role }: { items: Item[]; 
           ))}
         </nav>
         <div className="who">
-          <span>
+          <span className="who-name">
             <strong style={{ color: "var(--ink)" }}>{name}</strong>
             <br />
             {role}

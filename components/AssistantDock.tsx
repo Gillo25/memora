@@ -26,6 +26,7 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
       </button>
       {open && <div className="sheet-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />}
       <aside id="assistant" className={open ? "assistant open" : "assistant"} aria-label="Assistant de lecture">
+        <span className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <strong>Mon assistant</strong>
           <button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>Fermer</button>

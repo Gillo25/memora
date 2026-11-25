@@ -44,11 +44,11 @@ export default function ReadAloud({ text, targetId }: { text: string; targetId: 
     <div className="row" style={{ gap: 8 }}>
       {supported && (
         <button type="button" className="btn ghost sm" onClick={toggle} aria-pressed={speaking}>
-          {speaking ? "Arrêter la lecture" : "Écouter le texte"}
+          {speaking ? <><span className="long">Arrêter la lecture</span><span className="short">⏹ Stop</span></> : <><span className="long">Écouter le texte</span><span className="short">🔊 Écouter</span></>}
         </button>
       )}
-      <button type="button" className="pill" aria-pressed={big} onClick={() => setBig(!big)}>Texte plus grand</button>
-      <button type="button" className="pill" aria-pressed={dys} onClick={() => setDys(!dys)}>Police lisible (dys)</button>
+      <button type="button" className="pill" aria-pressed={big} onClick={() => setBig(!big)}><span className="long">Texte plus grand</span><span className="short">A+</span></button>
+      <button type="button" className="pill" aria-pressed={dys} onClick={() => setDys(!dys)}><span className="long">Police lisible (dys)</span><span className="short">Dys</span></button>
     </div>
   );
 }

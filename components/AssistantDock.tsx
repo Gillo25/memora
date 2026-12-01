@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Mascot, { type MascotMood } from "./Mascot";
 
 const TIPS = [
   "Besoin d'aide ? Clique sur moi !",
@@ -8,19 +9,24 @@ const TIPS = [
   "Tu veux un indice ?",
   "Je peux t'expliquer une phrase !",
 ];
+const SLEEP_AFTER = 25000; // s'endort sans activité
 
 /**
  * Le texte prend toute la place. La mascotte en bas à droite ouvre l'assistant :
  * panneau à droite sur ordinateur, panneau en bas sur téléphone.
- * Elle flotte, se penche vers la souris, fait coucou et propose de l'aide de temps en temps.
+ * Elle suit la souris des yeux, cligne, sourit au survol, parle dans sa bulle,
+ * s'endort si personne ne bouge, et réfléchit pendant que l'assistant prépare sa réponse.
  */
 export default function AssistantDock({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState<string | null>(null);
+  const [talking, setTalking] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [asleep, setAsleep] = useState(false);
+  const [waking, setWaking] = useState(false);
   const [jump, setJump] = useState(false);
-  const [tilt, setTilt] = useState(0);
+  const [ai, setAi] = useState<MascotMood>("idle");
   const used = useRef(false);
-  const btn = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -29,44 +35,74 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // Bulle d'aide : apparaît après quelques secondes, puis de temps en temps, tant que l'élève n'a pas ouvert l'assistant
+  // Bulle d'aide : après quelques secondes, puis de temps en temps, tant que l'élève n'a pas ouvert l'assistant
   useEffect(() => {
     try {
       used.current = sessionStorage.getItem("memora_mascotte") === "1";
     } catch {}
     if (used.current) return;
     let i = 0;
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const show = () => {
       if (used.current) return;
       setTip(TIPS[i++ % TIPS.length]);
-      setTimeout(() => setTip(null), 6000);
+      setTalking(true);
+      timers.push(setTimeout(() => setTalking(false), 1800));
+      timers.push(setTimeout(() => setTip(null), 6500));
     };
-    const first = setTimeout(show, 4000);
+    timers.push(setTimeout(show, 4000));
     const loop = setInterval(show, 45000);
     return () => {
-      clearTimeout(first);
+      timers.forEach(clearTimeout);
       clearInterval(loop);
     };
   }, []);
 
-  // La mascotte se penche doucement vers la souris (ordinateur)
+  // S'endort sans activité, se réveille (surprise) dès qu'on bouge
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.matchMedia("(hover: hover)").matches) return;
-    let frame = 0;
-    const onMove = (e: PointerEvent) => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const r = btn.current?.getBoundingClientRect();
-        if (!r) return;
-        const dx = e.clientX - (r.left + r.width / 2);
-        setTilt(Math.max(-12, Math.min(12, dx / 40)));
-      });
+    let last = Date.now();
+    let sleeping = false;
+    const wake = () => {
+      last = Date.now();
+      if (sleeping) {
+        sleeping = false;
+        setAsleep(false);
+        setWaking(true);
+        setTimeout(() => setWaking(false), 900);
+      }
     };
-    window.addEventListener("pointermove", onMove);
+    const check = setInterval(() => {
+      if (!sleeping && Date.now() - last > SLEEP_AFTER) {
+        sleeping = true;
+        setAsleep(true);
+      }
+    }, 1000);
+    const evts = ["pointermove", "pointerdown", "keydown", "scroll", "touchstart"] as const;
+    evts.forEach((e) => window.addEventListener(e, wake, { passive: true }));
     return () => {
-      window.removeEventListener("pointermove", onMove);
-      cancelAnimationFrame(frame);
+      clearInterval(check);
+      evts.forEach((e) => window.removeEventListener(e, wake));
     };
+  }, []);
+
+  // État de l'assistant (envoyé par le chat) : réfléchit, parle, content quand il a fini, gêné en cas d'erreur
+  useEffect(() => {
+    let prev: string = "idle";
+    let t: ReturnType<typeof setTimeout>;
+    const onAi = (e: Event) => {
+      const s = (e as CustomEvent<string>).detail;
+      clearTimeout(t);
+      if (s === "idle" && (prev === "talk" || prev === "think")) {
+        setAi("happy");
+        t = setTimeout(() => setAi("idle"), 1600);
+      } else if (s === "oops") {
+        setAi("oops");
+        t = setTimeout(() => setAi("idle"), 2500);
+      } else setAi(s as MascotMood);
+      prev = s;
+    };
+    window.addEventListener("memora:assistant", onAi);
+    return () => window.removeEventListener("memora:assistant", onAi);
   }, []);
 
   function openAssistant() {
@@ -79,8 +115,10 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
     setTimeout(() => {
       setJump(false);
       setOpen(true);
-    }, 380);
+    }, 420);
   }
+
+  const mood: MascotMood = jump || hover ? "happy" : waking ? "surprise" : asleep ? "sleep" : talking ? "talk" : "idle";
 
   return (
     <>
@@ -91,17 +129,20 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
           </button>
         )}
         <button
-          ref={btn}
           type="button"
-          className={jump ? "fab mascot jump" : "fab mascot"}
+          className={`fab mascot${jump ? " jump" : ""}${hover ? " hover" : ""}`}
           onClick={openAssistant}
+          onPointerEnter={() => setHover(true)}
+          onPointerLeave={() => setHover(false)}
+          onFocus={() => setHover(true)}
+          onBlur={() => setHover(false)}
           aria-controls="assistant"
           aria-expanded={open}
           aria-label="Ouvrir mon assistant"
           title="Mon assistant"
         >
-          <span className="mascot-body" style={{ transform: `rotate(${tilt}deg)` }}>
-            <img src="/mascotte.webp" alt="" width={96} height={96} draggable={false} />
+          <span className="mascot-body">
+            <Mascot mood={mood} size={96} />
           </span>
           <span className="mascot-shadow" aria-hidden="true" />
         </button>
@@ -111,7 +152,7 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
         <span className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <span className="row" style={{ gap: 10 }}>
-            <img src="/mascotte.webp" alt="" width={40} height={40} className="mascot-mini" />
+            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} />}</span>
             <strong>Mon assistant</strong>
           </span>
           <button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>Fermer</button>

@@ -24,6 +24,16 @@ export default function TutorChat({ source, page, title, level }: { source?: str
   const { run, loading } = useStream();
   const logRef = useRef<HTMLDivElement>(null);
 
+  // Prévient la mascotte : elle réfléchit, parle, puis sourit quand la réponse est finie
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    const state = loading ? (last?.role === "assistant" && last.content ? "talk" : "think") : "idle";
+    window.dispatchEvent(new CustomEvent("memora:assistant", { detail: state }));
+  }, [loading, messages]);
+  useEffect(() => {
+    if (error) window.dispatchEvent(new CustomEvent("memora:assistant", { detail: "oops" }));
+  }, [error]);
+
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);

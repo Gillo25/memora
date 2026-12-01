@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Markdown from "@/components/Markdown";
 import { useStream } from "@/components/useStream";
 
@@ -34,6 +34,13 @@ export default function ErrorHelper() {
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState("");
   const { run, loading } = useStream();
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  function removeImage() {
+    setImage(null);
+    setError("");
+    if (fileRef.current) fileRef.current.value = "";
+  }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -74,8 +81,18 @@ export default function ErrorHelper() {
         </div>
         <div className="field">
           <label htmlFor="photo">Ou une photo de l'exercice</label>
-          <input id="photo" type="file" accept="image/*" capture="environment" onChange={onFile} />
-          {image && <img src={image} alt="Aperçu de la photo importée" style={{ maxWidth: "100%", maxHeight: 220, objectFit: "contain", borderRadius: 10, border: "1px solid var(--line)" }} />}
+          <input ref={fileRef} id="photo" type="file" accept="image/*" capture="environment" onChange={onFile} />
+          {image && (
+            <div className="upload-preview">
+              <img src={image} alt="Aperçu de la photo importée" />
+              <button type="button" className="btn ghost sm upload-remove" onClick={removeImage}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+                </svg>
+                Supprimer l'image
+              </button>
+            </div>
+          )}
         </div>
         {error && <div className="error" role="alert">{error}</div>}
         <button className="btn" type="submit" disabled={loading || (!text.trim() && !image)}>{loading ? "Analyse en cours…" : "Analyser mon exercice"}</button>

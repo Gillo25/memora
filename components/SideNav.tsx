@@ -24,6 +24,18 @@ export default function SideNav({ items, active, name, role }: { items: Item[]; 
         {!open && total > 0 && <span className="nav-badge" aria-label={`${total} nouveauté(s)`}>{total}</span>}
       </button>
       <div className="collapsible" id="menu-principal">
+        <div className={active === "/profil" ? "who active" : "who"}>
+          <Link href="/profil" className="who-link" onClick={() => setOpen(false)} aria-current={active === "/profil" ? "page" : undefined}>
+            <span className="avatar" aria-hidden="true">{name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
+            <span className="who-name">
+              <strong>{name}</strong>
+              <span>{role}</span>
+            </span>
+          </Link>
+          <form action={logout}>
+            <button className="btn ghost sm who-logout" type="submit" title="Se déconnecter">Se déconnecter</button>
+          </form>
+        </div>
         <nav aria-label="Navigation principale">
           {items.map((item) => (
             <Link
@@ -38,16 +50,6 @@ export default function SideNav({ items, active, name, role }: { items: Item[]; 
             </Link>
           ))}
         </nav>
-        <div className="who">
-          <span className="who-name">
-            <strong style={{ color: "var(--ink)" }}>{name}</strong>
-            <br />
-            {role}
-          </span>
-          <form action={logout}>
-            <button className="btn ghost sm" type="submit">Se déconnecter</button>
-          </form>
-        </div>
       </div>
     </aside>
   );

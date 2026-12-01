@@ -7,6 +7,7 @@ export type Book = {
   subject: Subject;
   source: Source;
   levels: Level[];
+  coverFile?: string; // image de couverture choisie à la main (Wikimedia Commons) si l'article n'en a pas
 };
 
 export type Subject = "Français" | "Mathématiques" | "Sciences" | "Histoire" | "Géographie" | "Arts et musique";
@@ -49,7 +50,7 @@ export const CATALOG: Book[] = [
   { page: "Cellule (biologie)", title: "La cellule", subject: "Sciences", source: "vikidia", levels: ["co"] },
   { page: "Réchauffement climatique", title: "Le réchauffement climatique", subject: "Sciences", source: "vikidia", levels: ["co"] },
   { page: "Théorème de Pythagore", title: "Le théorème de Pythagore", subject: "Mathématiques", source: "vikidia", levels: ["co"] },
-  { page: "Équation", title: "Les équations", subject: "Mathématiques", source: "vikidia", levels: ["co"] },
+  { page: "Équation", title: "Les équations", subject: "Mathématiques", source: "vikidia", levels: ["co"], coverFile: "Équation-paramétrée.svg" },
   { page: "Victor Hugo", title: "Victor Hugo", subject: "Français", source: "vikidia", levels: ["co"] },
   { page: "Molière", title: "Molière", subject: "Français", source: "vikidia", levels: ["co"] },
   { page: "Rhône", title: "Le Rhône", subject: "Géographie", source: "wikipedia", levels: ["co"] },
@@ -57,7 +58,7 @@ export const CATALOG: Book[] = [
   // Cycle d'orientation : articles Wikipédia (plus complets)
   { page: "Léman", title: "Le Léman", subject: "Géographie", source: "wikipedia", levels: ["co"] },
   { page: "Alpes", title: "Les Alpes", subject: "Géographie", source: "wikipedia", levels: ["co"] },
-  { page: "Histoire de la Suisse", title: "Histoire de la Suisse", subject: "Histoire", source: "wikipedia", levels: ["co"] },
+  { page: "Histoire de la Suisse", title: "Histoire de la Suisse", subject: "Histoire", source: "wikipedia", levels: ["co"], coverFile: "Bundesbrief.jpg" },
   { page: "Seconde Guerre mondiale", title: "La Seconde Guerre mondiale", subject: "Histoire", source: "wikipedia", levels: ["co"] },
   { page: "Albert Einstein", title: "Albert Einstein", subject: "Sciences", source: "wikipedia", levels: ["co"] },
   { page: "Électricité", title: "L'électricité", subject: "Sciences", source: "wikipedia", levels: ["co"] },
@@ -72,4 +73,9 @@ export function booksFor(level: Level) {
 
 export function subjectOf(page: string): Subject | undefined {
   return CATALOG.find((b) => b.page === page)?.subject;
+}
+
+/** Image de couverture choisie à la main pour un article, s'il y en a une. */
+export function coverFileFor(page: string) {
+  return CATALOG.find((b) => b.page === page)?.coverFile;
 }

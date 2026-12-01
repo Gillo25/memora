@@ -9,7 +9,7 @@ import { useEffect, useId, useRef, useState } from "react";
  */
 export type MascotMood = "idle" | "happy" | "talk" | "think" | "sleep" | "surprise" | "oops";
 
-export default function Mascot({ mood = "idle", size = 96, follow = true }: { mood?: MascotMood; size?: number; follow?: boolean }) {
+export default function Mascot({ mood = "idle", size = 96, follow = true, hero = false }: { mood?: MascotMood; size?: number; follow?: boolean; hero?: boolean }) {
   const id = useId().replace(/:/g, "");
   const root = useRef<SVGSVGElement>(null);
   const eyes = useRef<SVGGElement>(null);
@@ -82,7 +82,7 @@ export default function Mascot({ mood = "idle", size = 96, follow = true }: { mo
   const g = (n: string) => `m${id}${n}`;
 
   return (
-    <svg ref={root} className={`mascot-svg mood-${mood}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
+    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
       <defs>
         <radialGradient id={g("b")} cx="38%" cy="30%" r="75%">
           <stop offset="0" stopColor="#8be6ff" />
@@ -96,6 +96,12 @@ export default function Mascot({ mood = "idle", size = 96, follow = true }: { mo
       </defs>
 
       <g className="m-all">
+        {hero && (
+          <g className="m-cape">
+            <path d="M58 120 C40 150 30 186 22 214 C52 204 76 212 100 204 C124 212 148 204 178 214 C170 186 160 150 142 120 Z" fill="#7c3aed" />
+            <path d="M58 120 C46 150 40 180 36 206 C52 200 64 204 76 200 Z" fill="#6d28d9" opacity=".6" />
+          </g>
+        )}
         <g className="m-foot m-foot-l"><ellipse cx="80" cy="200" rx="15" ry="11" fill={`url(#${g("l")})`} /></g>
         <g className="m-foot m-foot-r"><ellipse cx="120" cy="200" rx="15" ry="11" fill={`url(#${g("l")})`} /></g>
         <g className="m-arm m-arm-l">
@@ -117,6 +123,10 @@ export default function Mascot({ mood = "idle", size = 96, follow = true }: { mo
           <ellipse cx="56" cy="108" rx="4" ry="12" transform="rotate(20 56 108)" fill="#fff" opacity=".45" />
 
           <g ref={face}>
+            {hero && (
+              <path d="M56 116 C70 108 90 110 100 116 C110 110 130 108 144 116 C146 128 140 142 124 144 C112 145 104 138 100 132 C96 138 88 145 76 144 C60 142 54 128 56 116 Z" fill="#6d28d9" />
+            )}
+            {hero && <path d="M100 168 l4.4 8.9 9.8 1.4 -7.1 6.9 1.7 9.8 -8.8 -4.6 -8.8 4.6 1.7 -9.8 -7.1 -6.9 9.8 -1.4 Z" fill="#facc15" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />}
             <ellipse className="m-cheek" cx="62" cy="150" rx="14" ry="10" fill="#7fd6ff" opacity=".55" />
             <ellipse className="m-cheek" cx="138" cy="150" rx="14" ry="10" fill="#7fd6ff" opacity=".55" />
             <g className="m-mouth">

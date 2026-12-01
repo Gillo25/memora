@@ -10,6 +10,7 @@ const TIPS = [
   "Je peux t'expliquer une phrase !",
 ];
 const SLEEP_AFTER = 25000; // s'endort sans activité
+const SECRET = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"];
 
 /**
  * Le texte prend toute la place. La mascotte en bas à droite ouvre l'assistant :
@@ -27,6 +28,8 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
   const [jump, setJump] = useState(false);
   const [ai, setAi] = useState<MascotMood>("idle");
   const used = useRef(false);
+  const [hero, setHero] = useState(false);
+  const [flying, setFlying] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -105,6 +108,38 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
     return () => window.removeEventListener("memora:assistant", onAi);
   }, []);
 
+  // Easter egg : ↑ ↑ ↓ ↓ ← → ← → transforme la mascotte en « Super Goutte » (et la remet normale)
+  useEffect(() => {
+    try {
+      setHero(sessionStorage.getItem("memora_hero") === "1");
+    } catch {}
+    let pos = 0;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      pos = e.key === SECRET[pos] ? pos + 1 : e.key === SECRET[0] ? 1 : 0;
+      if (pos < SECRET.length) return;
+      pos = 0;
+      setHero((h) => {
+        const next = !h;
+        try {
+          sessionStorage.setItem("memora_hero", next ? "1" : "0");
+        } catch {}
+        if (next) {
+          setFlying(true);
+          setTip("Super Goutte à la rescousse !");
+          setTalking(true);
+          setTimeout(() => setFlying(false), 1600);
+          setTimeout(() => setTalking(false), 1800);
+          setTimeout(() => setTip(null), 4000);
+        }
+        return next;
+      });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   function openAssistant() {
     used.current = true;
     try {
@@ -122,7 +157,12 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
 
   return (
     <>
-      <div className="mascot-dock" hidden={open}>
+      <div className={flying ? "mascot-dock flying" : "mascot-dock"} hidden={open}>
+        {flying && (
+          <span className="hero-sparkles" aria-hidden="true">
+            {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ ["--i" as string]: i } as React.CSSProperties} />)}
+          </span>
+        )}
         {tip && (
           <button type="button" className="mascot-tip" onClick={openAssistant}>
             {tip}
@@ -142,7 +182,7 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
           title="Mon assistant"
         >
           <span className="mascot-body">
-            <Mascot mood={mood} size={68} />
+            <Mascot mood={flying ? "happy" : mood} size={68} hero={hero} />
           </span>
           <span className="mascot-shadow" aria-hidden="true" />
         </button>
@@ -152,7 +192,7 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
         <span className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <span className="row" style={{ gap: 10 }}>
-            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} />}</span>
+            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} hero={hero} />}</span>
             <strong>Mon assistant</strong>
           </span>
           <button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>Fermer</button>

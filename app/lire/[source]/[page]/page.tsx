@@ -53,7 +53,11 @@ export default async function LirePage({ params }: { params: Promise<{ source: s
           <ReadAloud text={plain} targetId="texte" />
           {cover && (
             <figure className="article-img">
-              <img src={cover.url} alt={`Illustration : ${article.title}`} referrerPolicy="no-referrer" />
+              {/* Le fond reprend les couleurs de l'image (copie floutée de l'image) */}
+              <div className="img-frame">
+                <span className="img-bg" style={{ backgroundImage: `url("${cover.url}")` }} aria-hidden="true" />
+                <img src={cover.url} alt={`Illustration : ${article.title}`} referrerPolicy="no-referrer" />
+              </div>
               <figcaption className="small muted">
                 Image : {cover.author} · <a href={cover.pageUrl} target="_blank" rel="noreferrer">{cover.licence}</a>
               </figcaption>

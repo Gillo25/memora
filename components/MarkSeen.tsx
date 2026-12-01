@@ -3,15 +3,16 @@
 import { useEffect } from "react";
 
 /**
- * Retient la date de la visite de « Mes devoirs » quand l'élève quitte la page :
- * pendant la visite, les nouveautés gardent leur pastille « Nouveau » ;
- * à la visite suivante, elles ne sont plus nouvelles.
+ * Marque les nouveautés comme vues dès que l'élève ouvre « Mes devoirs » :
+ * le badge rouge disparaît tout de suite du menu (même si l'élève ouvre un livre depuis la liste).
+ * La page affichée garde ses pastilles « Nouveau » ; à la visite suivante, elles ne sont plus nouvelles.
  */
 export default function MarkSeen({ cookieName }: { cookieName: string }) {
   useEffect(() => {
     const save = () => {
       document.cookie = `${cookieName}=${encodeURIComponent(new Date().toISOString())}; path=/; max-age=31536000; samesite=lax`;
     };
+    save();
     window.addEventListener("pagehide", save);
     return () => {
       window.removeEventListener("pagehide", save);

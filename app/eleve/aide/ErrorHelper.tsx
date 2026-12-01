@@ -160,7 +160,7 @@ export default function ErrorHelper() {
             <span style={{ fontWeight: 600, fontSize: 15 }}>Photos de l'exercice</span>
             <span className="small muted">{pics.length}/{MAX_IMAGES}</span>
           </div>
-          <input ref={picInput} id="photos" type="file" accept="image/*" multiple onChange={addPictures} className="sr-only" />
+          <input ref={picInput} id="photos" type="file" accept="image/*" multiple onChange={addPictures} className="sr-only" tabIndex={-1} aria-hidden="true" />
           <button type="button" className="btn ghost" onClick={() => picInput.current?.click()} disabled={pics.length >= MAX_IMAGES}>
             📷 Ajouter des photos
           </button>
@@ -184,7 +184,7 @@ export default function ErrorHelper() {
             <span style={{ fontWeight: 600, fontSize: 15 }}>Fichiers (PDF ou texte)</span>
             <span className="small muted">{docs.length}/{MAX_FILES}</span>
           </div>
-          <input ref={docInput} id="fichiers" type="file" accept=".pdf,application/pdf,.txt,.md,.csv,text/plain" multiple onChange={addDocuments} className="sr-only" />
+          <input ref={docInput} id="fichiers" type="file" accept=".pdf,application/pdf,.txt,.md,.csv,text/plain" multiple onChange={addDocuments} className="sr-only" tabIndex={-1} aria-hidden="true" />
           <button type="button" className="btn ghost" onClick={() => docInput.current?.click()} disabled={docs.length >= MAX_FILES}>
             📄 Ajouter des fichiers
           </button>

@@ -5,7 +5,7 @@ import { useState } from "react";
 
 type Result = { title: string; snippet: string };
 
-export default function LibrarySearch({ defaultSource = "vikidia" }: { defaultSource?: "vikidia" | "wikipedia" }) {
+export default function LibrarySearch({ defaultSource = "vikidia", compact }: { defaultSource?: "vikidia" | "wikipedia"; compact?: boolean }) {
   const [q, setQ] = useState("");
   const [source, setSource] = useState(defaultSource);
   const [results, setResults] = useState<Result[] | null>(null);
@@ -32,7 +32,7 @@ export default function LibrarySearch({ defaultSource = "vikidia" }: { defaultSo
 
   return (
     <div className="stack">
-      <form className="row" onSubmit={go}>
+      <form className={compact ? "row search-form compact" : "row search-form"} onSubmit={go}>
         <label htmlFor="q" className="sr-only">Rechercher un sujet</label>
         <input id="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un sujet : volcans, Calvin, fractions…" style={{ flex: "1 1 280px", width: "auto" }} />
         <label htmlFor="src" className="sr-only">Source</label>

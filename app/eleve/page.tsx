@@ -10,19 +10,13 @@ export default async function ElevePage() {
   const first = user.name.split(" ")[0];
   return (
     <Shell user={user} active="/eleve">
-      <div>
-        <h1>{level === "primaire" ? `Bonjour ${first} !` : `Salut ${first}`}</h1>
-        <p className="muted">{user.classLabel}</p>
-      </div>
-      <section className="card stack">
-        <h2>Ma bibliothèque</h2>
+      <div className="stack" style={{ gap: 4 }}>
+        <span className="kicker">{level === "primaire" ? `Bonjour ${first} 👋` : `Salut ${first} 👋`} · {user.classLabel}</span>
+        <h1>Ma bibliothèque</h1>
         <p className="muted">Des livres choisis pour ton niveau. Ouvre-en un : ton assistant t'aide pendant la lecture.</p>
-        <Bookshelf books={booksFor(level)} />
-      </section>
-      <section className="card stack">
-        <h2>Chercher un autre sujet</h2>
-        <LibrarySearch defaultSource="vikidia" />
-      </section>
+      </div>
+      <LibrarySearch defaultSource="vikidia" compact />
+      <Bookshelf books={booksFor(level)} />
     </Shell>
   );
 }

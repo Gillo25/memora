@@ -67,7 +67,7 @@ p { margin: 0; }
 .pill[aria-pressed="true"], .pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 
 label { font-weight: 600; font-size: 15px; }
-input[type="text"], input[type="password"], input[type="search"], textarea, select {
+input[type="text"], input:not([type]), input[type="password"], input[type="search"], textarea, select {
   font: inherit; padding: 11px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; color: var(--ink); width: 100%;
 }
 textarea { resize: vertical; }

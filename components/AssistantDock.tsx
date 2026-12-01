@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 
 /**
- * Sur grand écran : l'assistant reste à côté du texte.
- * Sur tablette et téléphone : un bouton flottant ouvre l'assistant par-dessus le texte.
+ * Le texte prend toute la place. Le bouton « Mon assistant » en bas à droite ouvre l'assistant :
+ * panneau à droite sur ordinateur, panneau en bas sur téléphone.
  */
 export default function AssistantDock({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);

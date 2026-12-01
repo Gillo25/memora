@@ -26,10 +26,11 @@ const ROLE_LABEL: Record<User["role"], string> = {
   admin: "Administrateur",
 };
 
-export default function Shell({ user, active, children }: { user: User; active: string; children: React.ReactNode }) {
+/** compact : le menu latéral devient un bouton « Menu » en haut, pour laisser toute la place à la lecture. */
+export default function Shell({ user, active, children, compact }: { user: User; active: string; children: React.ReactNode; compact?: boolean }) {
   const role = `${ROLE_LABEL[user.role]}${user.classLabel ? ` · ${user.classLabel}` : ""}`;
   return (
-    <div className="shell">
+    <div className={compact ? "shell compact" : "shell"}>
       <SideNav items={NAV[user.role]} active={active} name={user.name} role={role} />
       <main className="main">{children}</main>
     </div>

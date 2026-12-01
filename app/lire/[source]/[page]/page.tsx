@@ -42,7 +42,7 @@ export default async function LirePage({ params }: { params: Promise<{ source: s
   }
 
   return (
-    <Shell user={user} active={home}>
+    <Shell user={user} active={home} compact>
       <div className="row between">
         <Link href={home}>← Ma bibliothèque</Link>
         <span className="small muted">Source : {src.label} · {src.audience}</span>

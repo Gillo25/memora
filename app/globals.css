@@ -122,7 +122,6 @@ textarea { resize: vertical; }
   .long { display: none; }
   .short { display: inline; }
 }
-.short { display: none; }
 
 /* Bibliothèque */
 .book { text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 8px; }
@@ -218,6 +217,8 @@ table.data td { padding: 10px 8px; border-top: 1px solid #eef2f7; }
 .img-bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: blur(40px) saturate(1.3); transform: scale(1.4); opacity: .85; }
 .article-img img { position: relative; display: block; width: 100%; max-height: 320px; object-fit: contain; }
 
+.short { display: none; }
+@media (max-width: 700px) { .long { display: none; } .short { display: inline; } }
 /* Menu compact (page de lecture) : barre en haut avec un bouton « Menu », sur tous les écrans */
 .shell.compact { flex-direction: column; flex-wrap: nowrap; }
 .shell.compact .main { max-width: none; width: 100%; margin: 0; }

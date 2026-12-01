@@ -252,6 +252,6 @@ table.data td { padding: 10px 8px; border-top: 1px solid #eef2f7; }
 .zoom-btn:hover .zoom-hint, .zoom-btn:focus-visible .zoom-hint { opacity: 1; }
 @media (hover: none) { .zoom-hint { opacity: 1; } }
 .lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(8,18,28,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 56px 16px 24px; cursor: zoom-out; }
-.lightbox img { max-width: 100%; max-height: calc(100vh - 140px); object-fit: contain; background: #fff; border-radius: 8px; cursor: default; }
+.lightbox img { width: auto; max-width: 100%; max-height: calc(100vh - 140px); object-fit: contain; border-radius: 8px; cursor: default; }
 .lightbox-caption { color: #e2e8f0; font-size: 15px; max-width: 900px; text-align: center; }
 .lightbox-close { position: absolute; top: 14px; right: 14px; }

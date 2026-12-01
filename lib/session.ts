@@ -3,8 +3,10 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { USERS, type Role, type User } from "./users";
 
-const COOKIE = "memora_session";
-const MAX_AGE = 60 * 60 * 24 * 30; // 30 jours : on reste connecté sur son appareil
+export const COOKIE_NAME = "memora_session";
+const COOKIE = COOKIE_NAME;
+/** Déconnexion automatique après 30 minutes sans activité (chaque page visitée relance le compteur, voir proxy.ts). */
+export const MAX_AGE = 60 * 30;
 
 function secret() {
   return process.env.SESSION_SECRET || "memora-dev-secret-change-me";
@@ -36,15 +38,17 @@ export function readToken(token: string | undefined): User | null {
   }
 }
 
+export const COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+  maxAge: MAX_AGE,
+};
+
 export async function setSession(userId: string) {
   const jar = await cookies();
-  jar.set(COOKIE, makeToken(userId), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: MAX_AGE,
-  });
+  jar.set(COOKIE, makeToken(userId), COOKIE_OPTIONS);
 }
 
 export async function clearSession() {

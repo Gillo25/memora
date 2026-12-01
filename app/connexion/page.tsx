@@ -5,7 +5,8 @@ import { demoLogin } from "@/app/actions";
 import { currentUser } from "@/lib/session";
 import { homeFor } from "@/lib/users";
 
-export default async function ConnexionPage() {
+export default async function ConnexionPage({ searchParams }: { searchParams: Promise<{ expire?: string }> }) {
+  const { expire } = await searchParams;
   // Déjà connecté : pas besoin de se reconnecter.
   const user = await currentUser();
   if (user) redirect(homeFor(user));
@@ -21,6 +22,7 @@ export default async function ConnexionPage() {
         <section className="card stack" style={{ flex: "1 1 360px", maxWidth: 460 }}>
           <h1 style={{ fontSize: 34 }}>Connexion</h1>
           <p className="muted">Les élèves reçoivent leur identifiant et leur mot de passe de leur enseignant·e.</p>
+          {expire && <p className="info" role="status">Tu as été déconnecté après 30 minutes sans activité. Reconnecte-toi pour continuer.</p>}
           <LoginForm />
         </section>
         <section id="demo" className="card stack" style={{ flex: "1 1 320px", maxWidth: 460 }}>

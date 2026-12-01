@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import SideNav from "./SideNav";
+import LiveRefresh from "./LiveRefresh";
 import { sharesForStudent } from "@/lib/shares";
 import type { User } from "@/lib/users";
 
@@ -37,12 +38,13 @@ export default async function Shell({ user, active, children, compact }: { user:
   let items: { href: string; label: string; badge?: number }[] = NAV[user.role];
   if (user.role === "eleve") {
     const unseen = await unseenCount(user);
-    if (unseen) items = items.map((i) => (i.href === "/eleve/devoirs" ? { ...i, badge: unseen } : i));
+    if (unseen && active !== "/eleve/devoirs") items = items.map((i) => (i.href === "/eleve/devoirs" ? { ...i, badge: unseen } : i));
   }
   return (
     <div className={compact ? "shell compact" : "shell"}>
       <SideNav items={items} active={active} name={user.name} role={role} />
       <main className="main">{children}</main>
+      {user.role === "eleve" && <LiveRefresh url="/api/eleve/nouveautes" />}
     </div>
   );
 }

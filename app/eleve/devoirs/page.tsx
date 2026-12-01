@@ -14,58 +14,65 @@ export default async function DevoirsPage() {
   const shared = await sharesForStudent(user).catch(() => []);
   const lastSeen = decodeURIComponent((await cookies()).get(seenCookie(user.id))?.value ?? "");
   const isNew = (iso: string) => iso > lastSeen;
+  const newCount = shared.filter((s) => isNew(s.publishAt)).length;
   const prim = user.level === "primaire";
-  const items = prim
+  const examples = prim
     ? [
-        { t: "Lire « Les volcans » et poser 2 questions à l'assistant", m: "Sciences · pour jeudi", link: "/lire/vikidia/Volcan", s: "À faire" },
-        { t: "Fiche : les fractions", m: "Mathématiques · pour lundi", link: "/lire/vikidia/Fraction", s: "À faire" },
+        { t: "Lire « Les volcans » et poser 2 questions à l'assistant", m: "Sciences · pour jeudi", link: "/lire/vikidia/Volcan" },
+        { t: "Fiche : les fractions", m: "Mathématiques · pour lundi", link: "/lire/vikidia/Fraction" },
       ]
     : [
-        { t: "Expliquer 3 causes de la révolution industrielle", m: "Histoire · pour jeudi", link: "/lire/vikidia/R%C3%A9volution%20industrielle", s: "À faire" },
-        { t: "Lire « Jean Calvin » et préparer 3 questions", m: "Histoire · pour lundi", link: "/lire/vikidia/Jean%20Calvin", s: "À faire" },
+        { t: "Expliquer 3 causes de la révolution industrielle", m: "Histoire · pour jeudi", link: "/lire/vikidia/R%C3%A9volution%20industrielle" },
+        { t: "Lire « Jean Calvin » et préparer 3 questions", m: "Histoire · pour lundi", link: "/lire/vikidia/Jean%20Calvin" },
       ];
+  const total = shared.length + examples.length;
   return (
     <Shell user={user} active="/eleve/devoirs">
       <h1>Mes devoirs</h1>
-      <section className="card stack">
-        <h2 style={{ fontSize: 22 }}>De la part de ton enseignant</h2>
-        <MarkSeen cookieName={seenCookie(user.id)} hasNew={shared.some((s) => isNew(s.publishAt))} />
-        {shared.length === 0 && <p className="muted">Rien de nouveau pour l'instant.</p>}
-        {shared.map((s) => (
-          <article key={s.id} className="soft stack" style={{ gap: 8 }}>
-            <div className="row between">
-              <strong>
-                {isNew(s.publishAt) && <span className="badge new-badge">Nouveau</span>} {s.kind === "livre" ? "Livre à lire" : "Activité"} · {s.title}
-              </strong>
-              <span className="small muted">{s.teacherName} · {fmt(s.publishAt)}</span>
-            </div>
-            {s.note && <p className="info">« {s.note} »</p>}
-            {s.kind === "livre" && s.book ? (
-              <a href={`/lire/${s.book.source}/${encodeURIComponent(s.book.page)}`} className="btn sm" style={{ alignSelf: "flex-start" }}>Ouvrir le livre</a>
-            ) : s.content ? (
-              <details>
-                <summary style={{ cursor: "pointer", fontWeight: 600, color: "var(--primary)" }}>Voir l'activité</summary>
-                <div style={{ marginTop: 10 }}><Markdown text={s.content} /></div>
-              </details>
-            ) : null}
-          </article>
-        ))}
+      <MarkSeen cookieName={seenCookie(user.id)} />
+      <section className="card stack todo">
+        <div className="row between">
+          <h2 style={{ fontSize: 22 }}>À faire <span className="small muted">({total})</span></h2>
+          {newCount > 0 && <span className="new-pill">{newCount === 1 ? "1 nouveau" : `${newCount} nouveaux`}</span>}
+        </div>
+        <ul className="todo-list">
+          {shared.map((s) => (
+            <li key={s.id} className={isNew(s.publishAt) ? "todo-item is-new" : "todo-item"}>
+              <div className="todo-head">
+                <div className="grow">
+                  <div className="row" style={{ gap: 8 }}>
+                    {isNew(s.publishAt) && <span className="new-pill">Nouveau</span>}
+                    <strong>{s.kind === "livre" ? "Livre à lire" : "Activité"} · {s.title}</strong>
+                  </div>
+                  <p className="small muted">{s.teacherName} · {fmt(s.publishAt)}</p>
+                </div>
+                {s.kind === "livre" && s.book && (
+                  <a href={`/lire/${s.book.source}/${encodeURIComponent(s.book.page)}`} className="btn sm">Ouvrir le livre</a>
+                )}
+              </div>
+              {s.note && <p className="todo-note">« {s.note} »</p>}
+              {s.kind === "activite" && s.content && (
+                <details>
+                  <summary style={{ cursor: "pointer", fontWeight: 600, color: "var(--primary)" }}>Voir l'activité</summary>
+                  <div style={{ marginTop: 10 }}><Markdown text={s.content} /></div>
+                </details>
+              )}
+            </li>
+          ))}
+          {examples.map((d) => (
+            <li key={d.t} className="todo-item">
+              <div className="todo-head">
+                <div className="grow">
+                  <strong>{d.t}</strong>
+                  <p className="small muted">{d.m} · exemple</p>
+                </div>
+                <Link href={d.link} className="btn sm">Ouvrir</Link>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
-      <p className="info">Exemples de devoirs (démonstration). La remise en ligne et la correction viendront dans une prochaine étape.</p>
-      <section className="card stack">
-        {items.map((d) => (
-          <div key={d.t} className="row between" style={{ borderTop: "1px solid #eef2f7", paddingTop: 12 }}>
-            <div>
-              <strong>{d.t}</strong>
-              <p className="small muted">{d.m}</p>
-            </div>
-            <div className="row">
-              <span className="badge" style={{ background: "var(--warn-bg)", color: "var(--warn-ink)" }}>{d.s}</span>
-              <Link href={d.link} className="btn sm">Ouvrir la ressource</Link>
-            </div>
-          </div>
-        ))}
-      </section>
+      <p className="small muted">Les nouveaux devoirs apparaissent ici automatiquement, sans recharger la page.</p>
     </Shell>
   );
 }

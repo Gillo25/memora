@@ -285,3 +285,12 @@ table.data td { padding: 10px 8px; border-top: 1px solid #eef2f7; }
 .notif-banner .nav-badge { margin-left: 0; }
 .notif-banner:hover { background: #fee2e2; color: #7f1d1d; }
 .new-badge { background: #dc2626; color: #fff; margin-right: 4px; }
+/* Bloc « À faire » */
+.todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.todo-item { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.todo-item.is-new { border-color: #fecaca; background: #fffafa; box-shadow: inset 4px 0 0 #dc2626; }
+.todo-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.todo-head .grow { flex: 1 1 260px; min-width: 0; }
+.todo-note { background: var(--tint); color: var(--primary-dark); border-radius: 10px; padding: 8px 12px; }
+.new-pill { display: inline-flex; align-items: center; gap: 6px; background: #dc2626; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; }
+.new-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; }

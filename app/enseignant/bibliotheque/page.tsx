@@ -2,7 +2,7 @@ import Shell from "@/components/Shell";
 import Library from "@/components/Library";
 import LibrarySearch from "@/components/LibrarySearch";
 import { requireUser } from "@/lib/session";
-import { booksFor } from "@/lib/catalog";
+import { booksFor, CATALOG } from "@/lib/catalog";
 import { CLASSES, classesFor } from "@/lib/users";
 
 export default async function BiblioEnseignant() {
@@ -18,7 +18,7 @@ export default async function BiblioEnseignant() {
       <div className="stack" style={{ gap: 6 }}>
         <h1>Bibliothèque</h1>
         <p className="muted">
-          {booksFor("primaire").length + booksFor("co").length} livres. Avec « ➤ Partager », envoyez un livre à toute la classe ou à un élève, maintenant ou à une date choisie.
+          {CATALOG.length} livres. Avec « ➤ Partager », envoyez un livre à toute la classe ou à un élève, maintenant ou à une date choisie.
         </p>
       </div>
       {sections.map((s) => (

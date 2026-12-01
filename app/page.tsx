@@ -1,9 +1,14 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/session";
 import { homeFor } from "@/lib/users";
 
 export default async function Home() {
   const user = await currentUser();
+  // Sur téléphone et tablette : déjà connecté, on ouvre directement son espace (comme une app).
+  const ua = (await headers()).get("user-agent") ?? "";
+  if (user && /Mobi|Android|iPhone|iPad|iPod/i.test(ua)) redirect(homeFor(user));
   const cta = user ? homeFor(user) : "/connexion";
   return (
     <>

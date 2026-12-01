@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { USERS, type Role, type User } from "./users";
 
 const COOKIE = "memora_session";
-const MAX_AGE = 60 * 60 * 8; // 8 heures
+const MAX_AGE = 60 * 60 * 24 * 30; // 30 jours : on reste connecté sur son appareil
 
 function secret() {
   return process.env.SESSION_SECRET || "memora-dev-secret-change-me";

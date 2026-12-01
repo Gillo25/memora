@@ -1,8 +1,14 @@
 import Link from "next/link";
 import LoginForm from "./LoginForm";
+import { redirect } from "next/navigation";
 import { demoLogin } from "@/app/actions";
+import { currentUser } from "@/lib/session";
+import { homeFor } from "@/lib/users";
 
-export default function ConnexionPage() {
+export default async function ConnexionPage() {
+  // Déjà connecté : pas besoin de se reconnecter.
+  const user = await currentUser();
+  if (user) redirect(homeFor(user));
   return (
     <>
       <header className="topbar">

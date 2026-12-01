@@ -24,7 +24,7 @@ export default async function PartagesPage() {
         </div>
       </div>
       {!persistent && <p className="warn">Mode démo : les partages sont gardés temporairement et peuvent disparaître. Un stockage durable doit être activé sur Vercel.</p>}
-      <div className="grid">
+      <div className="stats">
         <div className="soft"><strong style={{ fontSize: 26 }}>{shares.length}</strong><p className="small muted">partages au total</p></div>
         <div className="soft"><strong style={{ fontSize: 26 }}>{planned.length}</strong><p className="small muted">programmés</p></div>
         <div className="soft"><strong style={{ fontSize: 26 }}>{books} / {shares.length - books}</strong><p className="small muted">livres / activités</p></div>

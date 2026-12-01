@@ -17,7 +17,7 @@ export default async function AdminPage() {
         <p className="muted">Comptes, classes, accès et mots de passe.</p>
       </div>
       {!persistent && <p className="warn">Stockage durable non configuré : les comptes créés sont temporaires.</p>}
-      <div className="grid">
+      <div className="stats">
         <div className="soft"><strong style={{ fontSize: 26 }}>{count("eleve")}</strong><p className="small muted">élèves actifs</p></div>
         <div className="soft"><strong style={{ fontSize: 26 }}>{count("enseignant")}</strong><p className="small muted">enseignant·es</p></div>
         <div className="soft"><strong style={{ fontSize: 26 }}>{count("parent")}</strong><p className="small muted">parents</p></div>

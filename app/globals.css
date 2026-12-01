@@ -328,3 +328,8 @@ body:has(.side.open) .fab { display: none; }
 .pdf-book { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; text-decoration: none; color: var(--body); }
 .pdf-book:hover { border-color: var(--tint-border); background: var(--tint); }
 .pdf-frame { width: 100%; height: calc(100vh - 220px); min-height: 520px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+
+/* Chiffres clés : petites cartes côte à côte */
+.stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 220px)); }
+.stats .soft { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; }
+.stats .soft p { margin: 2px 0 0; }

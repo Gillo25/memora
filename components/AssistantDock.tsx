@@ -142,7 +142,7 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
           title="Mon assistant"
         >
           <span className="mascot-body">
-            <Mascot mood={mood} size={96} />
+            <Mascot mood={mood} size={68} />
           </span>
           <span className="mascot-shadow" aria-hidden="true" />
         </button>

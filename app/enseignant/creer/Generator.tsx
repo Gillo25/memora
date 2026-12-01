@@ -3,6 +3,13 @@
 import { useState } from "react";
 import Markdown from "@/components/Markdown";
 import { useStream } from "@/components/useStream";
+import SharePanel, { type ShareClass } from "@/components/SharePanel";
+
+/** Version élève : on retire le corrigé réservé à l'enseignant. */
+function forStudents(md: string) {
+  const i = md.search(/\n-{3,}\s*\n[\s\S]*corrig/i);
+  return (i >= 0 ? md.slice(0, i) : md).trim();
+}
 
 type Item = { page: string; title: string; source: string; subject: string; levels: string[] };
 
@@ -13,7 +20,7 @@ const TYPES = [
   { id: "questions", label: "Questions de lecture" },
 ];
 
-export default function Generator({ catalog, defaultLevel }: { catalog: Item[]; defaultLevel: "primaire" | "co" }) {
+export default function Generator({ catalog, defaultLevel, classes }: { catalog: Item[]; defaultLevel: "primaire" | "co"; classes: ShareClass[] }) {
   const [level, setLevel] = useState<"primaire" | "co">(defaultLevel);
   const [type, setType] = useState("exercices");
   const options = catalog.filter((b) => b.levels.includes(level));
@@ -23,6 +30,7 @@ export default function Generator({ catalog, defaultLevel }: { catalog: Item[]; 
   const [output, setOutput] = useState("");
   const [error, setError] = useState("");
   const { run, loading } = useStream();
+  const [editing, setEditing] = useState(false);
 
   async function generate(e: React.FormEvent) {
     e.preventDefault();
@@ -73,7 +81,37 @@ export default function Generator({ catalog, defaultLevel }: { catalog: Item[]; 
             <button type="button" className="btn ghost sm" onClick={() => navigator.clipboard.writeText(output)}>Copier</button>
           )}
         </div>
-        {output ? <Markdown text={output} /> : <p className="muted">Le contenu généré apparaîtra ici. Il est basé uniquement sur le texte de la ressource choisie.</p>}
+        {output && !loading && (
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="pill" aria-pressed={!editing} onClick={() => setEditing(false)}>Aperçu</button>
+            <button type="button" className="pill" aria-pressed={editing} onClick={() => setEditing(true)}>Modifier</button>
+          </div>
+        )}
+        {output && editing ? (
+          <textarea aria-label="Modifier l'activité" rows={16} value={output} onChange={(e) => setOutput(e.target.value)} />
+        ) : output ? (
+          <Markdown text={output} />
+        ) : (
+          <div className="stack" style={{ gap: 10 }}>
+            <p className="muted">Le contenu généré apparaîtra ici. Il est basé uniquement sur le texte de la ressource choisie.</p>
+            <button type="button" className="btn ghost sm" style={{ alignSelf: "flex-start" }}
+              onClick={() => { setOutput(`## ${TYPES.find((t) => t.id === type)?.label ?? "Activité"} : ${options.find((b) => `${b.source}|${b.page}` === choice)?.title ?? ""}\n\nConsigne : \n\n1. \n2. \n3. `); setEditing(true); }}>
+              ✏️ Rédiger moi-même, sans l'IA
+            </button>
+          </div>
+        )}
+        {output && !loading && (
+          <div className="card stack" style={{ background: "var(--bg)", border: "1px solid var(--line)", padding: 18, gap: 10 }}>
+            <h3 style={{ fontSize: 19 }}>Partager avec les élèves</h3>
+            <p className="small muted">Les élèves la retrouvent dans « Mes devoirs ». Le corrigé réservé à l'enseignant n'est pas envoyé.</p>
+            <SharePanel
+              kind="activite"
+              title={`${TYPES.find((t) => t.id === type)?.label ?? "Activité"} · ${custom.trim() || options.find((b) => `${b.source}|${b.page}` === choice)?.title || "Activité"}`}
+              content={forStudents(output)}
+              classes={classes}
+            />
+          </div>
+        )}
       </section>
     </div>
   );

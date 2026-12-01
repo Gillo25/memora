@@ -1,6 +1,8 @@
 import Link from "next/link";
 import Shell from "@/components/Shell";
 import { requireUser } from "@/lib/session";
+import ShareList from "@/components/ShareList";
+import { sharesByTeacher, persistent } from "@/lib/shares";
 
 const STUDENTS = [
   { n: "Noah M.", p: 74, d: "Causes et conséquences", h: "Remis" },
@@ -12,6 +14,7 @@ const STUDENTS = [
 
 export default async function EnseignantPage() {
   const user = await requireUser(["enseignant"]);
+  const shares = await sharesByTeacher(user).catch(() => []);
   return (
     <Shell user={user} active="/enseignant">
       <div className="row between">
@@ -21,6 +24,17 @@ export default async function EnseignantPage() {
         </div>
         <Link href="/enseignant/creer" className="btn">Créer une activité avec l'IA</Link>
       </div>
+      <section className="card stack">
+        <div className="row between">
+          <h2>Mes partages</h2>
+          <div className="row" style={{ gap: 8 }}>
+            <Link href="/enseignant/bibliotheque" className="btn ghost sm">Partager un livre</Link>
+            <Link href="/enseignant/creer" className="btn ghost sm">Partager une activité</Link>
+          </div>
+        </div>
+        {!persistent && <p className="small muted">Mode démo : les partages sont gardés temporairement sur le serveur.</p>}
+        <ShareList shares={shares} />
+      </section>
       <p className="info">Le suivi des élèves ci-dessous est un exemple. La création d'activités avec l'IA et la bibliothèque fonctionnent réellement.</p>
       <section className="card stack">
         <h2>Progression et difficultés</h2>

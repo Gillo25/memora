@@ -1,9 +1,14 @@
 import Link from "next/link";
 import Shell from "@/components/Shell";
 import { requireUser } from "@/lib/session";
+import Markdown from "@/components/Markdown";
+import { sharesForStudent } from "@/lib/shares";
+
+const fmt = (iso: string) => new Date(iso).toLocaleString("fr-CH", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Zurich" });
 
 export default async function DevoirsPage() {
   const user = await requireUser(["eleve"]);
+  const shared = await sharesForStudent(user).catch(() => []);
   const prim = user.level === "primaire";
   const items = prim
     ? [
@@ -17,7 +22,28 @@ export default async function DevoirsPage() {
   return (
     <Shell user={user} active="/eleve/devoirs">
       <h1>Mes devoirs</h1>
-      <p className="info">Version de démonstration : les devoirs sont des exemples. La remise en ligne et la correction seront branchées dans la prochaine étape (base de données).</p>
+      <section className="card stack">
+        <h2 style={{ fontSize: 22 }}>De la part de ton enseignant</h2>
+        {shared.length === 0 && <p className="muted">Rien de nouveau pour l'instant.</p>}
+        {shared.map((s) => (
+          <article key={s.id} className="soft stack" style={{ gap: 8 }}>
+            <div className="row between">
+              <strong>{s.kind === "livre" ? "📗 Livre à lire" : "📝 Activité"} · {s.title}</strong>
+              <span className="small muted">{s.teacherName} · {fmt(s.publishAt)}</span>
+            </div>
+            {s.note && <p className="info">« {s.note} »</p>}
+            {s.kind === "livre" && s.book ? (
+              <a href={`/lire/${s.book.source}/${encodeURIComponent(s.book.page)}`} className="btn sm" style={{ alignSelf: "flex-start" }}>Ouvrir le livre</a>
+            ) : s.content ? (
+              <details>
+                <summary style={{ cursor: "pointer", fontWeight: 600, color: "var(--primary)" }}>Voir l'activité</summary>
+                <div style={{ marginTop: 10 }}><Markdown text={s.content} /></div>
+              </details>
+            ) : null}
+          </article>
+        ))}
+      </section>
+      <p className="info">Exemples de devoirs (démonstration). La remise en ligne et la correction viendront dans une prochaine étape.</p>
       <section className="card stack">
         {items.map((d) => (
           <div key={d.t} className="row between" style={{ borderTop: "1px solid #eef2f7", paddingTop: 12 }}>

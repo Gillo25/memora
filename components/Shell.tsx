@@ -14,6 +14,7 @@ const NAV: Record<User["role"], { href: string; label: string }[]> = {
     { href: "/enseignant", label: "Ma classe" },
     { href: "/enseignant/creer", label: "Créer avec l'IA" },
     { href: "/enseignant/bibliotheque", label: "Bibliothèque" },
+    { href: "/enseignant/livres-pdf", label: "Mes livres PDF" },
     { href: "/enseignant/partages", label: "Mes partages" },
   ],
   parent: [{ href: "/parent", label: "Suivi de mon enfant" }],
@@ -21,6 +22,7 @@ const NAV: Record<User["role"], { href: string; label: string }[]> = {
     { href: "/admin", label: "Administration" },
     { href: "/enseignant/creer", label: "Tester la création IA" },
     { href: "/enseignant/partages", label: "Tous les partages" },
+    { href: "/enseignant/livres-pdf", label: "Tous les livres PDF" },
   ],
 };
 

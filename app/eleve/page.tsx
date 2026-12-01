@@ -6,6 +6,7 @@ import { booksFor, type Book, type Subject } from "@/lib/catalog";
 import { sharesForStudent } from "@/lib/shares";
 import Link from "next/link";
 import { unseenCount } from "@/components/Shell";
+import { pdfBooksForStudent } from "@/lib/pdfbooks";
 
 export default async function ElevePage() {
   const user = await requireUser(["eleve"]);
@@ -13,6 +14,7 @@ export default async function ElevePage() {
   const first = user.name.split(" ")[0];
   const shared = await sharesForStudent(user).catch(() => []);
   const unseen = await unseenCount(user);
+  const pdfs = await pdfBooksForStudent(user).catch(() => []);
   const seen = new Set<string>();
   const recommended: Book[] = shared
     .filter((s) => s.kind === "livre" && s.book)
@@ -35,6 +37,23 @@ export default async function ElevePage() {
         <section className="stack" style={{ gap: 10 }}>
           <h2 style={{ fontSize: 22 }}>⭐ Recommandés par ton enseignant</h2>
           <Library books={recommended} />
+        </section>
+      )}
+      {pdfs.length > 0 && (
+        <section className="stack" style={{ gap: 10 }}>
+          <h2 style={{ fontSize: 22 }}>📚 Livres de ma classe</h2>
+          <div className="pdf-books">
+            {pdfs.map((b) => (
+              <Link key={b.id} href={`/livre-pdf/${b.id}`} className="pdf-book">
+                <span className="pdf-icon" aria-hidden="true">PDF</span>
+                <span className="stack" style={{ gap: 2, minWidth: 0 }}>
+                  <strong>{b.title}</strong>
+                  <span className="small muted">{b.subject} · {b.teacherName}</span>
+                  {b.note && <span className="small">« {b.note} »</span>}
+                </span>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
       <LibrarySearch defaultSource="vikidia" compact />

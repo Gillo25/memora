@@ -4,6 +4,7 @@ import Shell from "@/components/Shell";
 import TutorChat from "@/components/TutorChat";
 import ReadAloud from "@/components/ReadAloud";
 import AssistantDock from "@/components/AssistantDock";
+import ZoomImage from "@/components/ZoomImage";
 import { requireUser } from "@/lib/session";
 import { getArticle, isSource, SOURCES } from "@/lib/sources";
 import { homeFor } from "@/lib/users";
@@ -56,7 +57,7 @@ export default async function LirePage({ params }: { params: Promise<{ source: s
               {/* Le fond reprend les couleurs de l'image (copie floutée de l'image) */}
               <div className="img-frame">
                 <span className="img-bg" style={{ backgroundImage: `url("${cover.url}")` }} aria-hidden="true" />
-                <img src={cover.url} alt={`Illustration : ${article.title}`} referrerPolicy="no-referrer" />
+                <ZoomImage src={cover.url} alt={`Illustration : ${article.title}`} />
               </div>
               <figcaption className="small muted">
                 Image : {cover.author} · <a href={cover.pageUrl} target="_blank" rel="noreferrer">{cover.licence}</a>
@@ -75,7 +76,7 @@ export default async function LirePage({ params }: { params: Promise<{ source: s
                 <figure key={i} className="article-img in-text">
                   <div className="img-frame">
                     <span className="img-bg" style={{ backgroundImage: `url("${g.src}")` }} aria-hidden="true" />
-                    <img src={g.src} alt={g.text || `Illustration : ${article.title}`} loading="lazy" referrerPolicy="no-referrer" />
+                    <ZoomImage src={g.src} alt={g.text || `Illustration : ${article.title}`} />
                   </div>
                   <figcaption className="small muted">
                     {g.text}

@@ -30,15 +30,15 @@ export default async function LirePage({ params }: { params: Promise<{ source: s
 
   const src = SOURCES[article.source];
   const cover = await getCoverCredit(article.source, article.page);
-  const plain = article.blocks.map((b) => b.text).join(". ");
+  const plain = article.blocks.filter((b) => b.type !== "img").map((b) => b.text).join(". ");
   // Regroupe les éléments de liste consécutifs
-  const groups: ({ kind: "list"; items: string[] } | { kind: "block"; type: string; text: string })[] = [];
+  const groups: ({ kind: "list"; items: string[] } | { kind: "block"; type: string; text: string; src?: string; href?: string })[] = [];
   for (const b of article.blocks) {
     const last = groups[groups.length - 1];
     if (b.type === "li") {
       if (last && last.kind === "list") last.items.push(b.text);
       else groups.push({ kind: "list", items: [b.text] });
-    } else groups.push({ kind: "block", type: b.type, text: b.text });
+    } else groups.push({ kind: "block", type: b.type, text: b.text, src: b.src, href: b.href });
   }
 
   return (
@@ -71,6 +71,17 @@ export default async function LirePage({ params }: { params: Promise<{ source: s
                 <h2 key={i}>{g.text}</h2>
               ) : g.type === "h3" ? (
                 <h3 key={i}>{g.text}</h3>
+              ) : g.type === "img" && g.src ? (
+                <figure key={i} className="article-img in-text">
+                  <div className="img-frame">
+                    <span className="img-bg" style={{ backgroundImage: `url("${g.src}")` }} aria-hidden="true" />
+                    <img src={g.src} alt={g.text || `Illustration : ${article.title}`} loading="lazy" referrerPolicy="no-referrer" />
+                  </div>
+                  <figcaption className="small muted">
+                    {g.text}
+                    {g.href && <> {g.text ? "· " : ""}<a href={g.href} target="_blank" rel="noreferrer">auteur et licence</a></>}
+                  </figcaption>
+                </figure>
               ) : (
                 <p key={i}>{g.text}</p>
               ),
@@ -79,7 +90,7 @@ export default async function LirePage({ params }: { params: Promise<{ source: s
           <p className="small muted" style={{ borderTop: "1px solid var(--line)", paddingTop: 12 }}>
             Texte issu de l'article « <a href={article.url} target="_blank" rel="noreferrer">{article.title}</a> » de {src.label},
             par <a href={article.historyUrl} target="_blank" rel="noreferrer">ses contributeurs</a>, sous licence{" "}
-            <a href={src.licenceUrl} target="_blank" rel="noreferrer">{src.licence}</a>. Mise en page adaptée par Memora (tableaux et images retirés).
+            <a href={src.licenceUrl} target="_blank" rel="noreferrer">{src.licence}</a>. Mise en page adaptée par Memora (tableaux retirés ; l'auteur et la licence de chaque image sont sur sa page).
           </p>
         </article>
         <AssistantDock>

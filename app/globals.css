@@ -242,3 +242,5 @@ table.data td { padding: 10px 8px; border-top: 1px solid #eef2f7; }
   .shell.compact .side { padding: 8px 14px; }
   .shell.compact .side.open .collapsible { left: 0; width: auto; top: 57px; box-shadow: none; }
 }
+.article-img.in-text { margin: 22px 0 26px; }
+.article-img.in-text img { max-height: 280px; }

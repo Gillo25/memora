@@ -1,10 +1,10 @@
 import Shell from "@/components/Shell";
 import { requireUser } from "@/lib/session";
-import { USERS } from "@/lib/users";
+import { getAccount } from "@/lib/directory";
 
 export default async function ParentPage() {
   const user = await requireUser(["parent"]);
-  const child = user.childId ? USERS[user.childId] : undefined;
+  const child = user.childId ? await getAccount(user.childId) : undefined;
   const subjects = [
     { n: "Français", p: 82 },
     { n: "Sciences", p: 70 },

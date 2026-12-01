@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { USERS, type Role, type User } from "./users";
+import type { Role, User } from "./users";
+import { getAccount } from "./directory";
 
 export const COOKIE_NAME = "memora_session";
 const COOKIE = COOKIE_NAME;
@@ -16,8 +17,11 @@ function sign(value: string) {
   return createHmac("sha256", secret()).update(value).digest("base64url");
 }
 
-export function makeToken(userId: string) {
-  const payload = Buffer.from(JSON.stringify({ u: userId, exp: Date.now() + MAX_AGE * 1000 })).toString("base64url");
+/** Le jeton contient le profil (sans mot de passe), signé : pas besoin de base de données à chaque requête. */
+export function makeToken(user: User) {
+  const { id, name, role, level, classId, classLabel, childId } = user;
+  const p = { id, name, role, level, classId, classLabel, childId };
+  const payload = Buffer.from(JSON.stringify({ u: id, p, exp: Date.now() + MAX_AGE * 1000 })).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }
 
@@ -32,7 +36,8 @@ export function readToken(token: string | undefined): User | null {
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (typeof data.exp !== "number" || data.exp < Date.now()) return null;
-    return USERS[data.u] ?? null;
+    if (!data.p || data.p.id !== data.u) return null;
+    return data.p as User;
   } catch {
     return null;
   }
@@ -46,9 +51,9 @@ export const COOKIE_OPTIONS = {
   maxAge: MAX_AGE,
 };
 
-export async function setSession(userId: string) {
+export async function setSession(user: User) {
   const jar = await cookies();
-  jar.set(COOKIE, makeToken(userId), COOKIE_OPTIONS);
+  jar.set(COOKIE, makeToken(user), COOKIE_OPTIONS);
 }
 
 export async function clearSession() {
@@ -58,7 +63,14 @@ export async function clearSession() {
 
 export async function currentUser(): Promise<User | null> {
   const jar = await cookies();
-  return readToken(jar.get(COOKIE)?.value);
+  const fromToken = readToken(jar.get(COOKIE)?.value);
+  if (!fromToken) return null;
+  // Compte désactivé ou supprimé par l'administration : plus d'accès. Sinon, profil à jour.
+  const acc = await getAccount(fromToken.id).catch(() => null);
+  if (!acc) return fromToken;
+  if (!acc.active) return null;
+  const { passwordHash: _h, active: _a, createdAt: _c, updatedAt: _u, passwordChangedAt: _p, ...profile } = acc;
+  return profile;
 }
 
 /** Pour les pages : redirige vers la connexion si le rôle ne correspond pas. */

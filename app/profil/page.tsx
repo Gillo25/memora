@@ -1,14 +1,14 @@
 import Shell from "@/components/Shell";
 import { requireUser } from "@/lib/session";
 import { logout } from "@/app/actions";
-import { CLASSES, USERS } from "@/lib/users";
+import { getAccount, getClass } from "@/lib/directory";
 
 const ROLE: Record<string, string> = { eleve: "Élève", enseignant: "Enseignant·e", parent: "Parent", admin: "Administrateur" };
 
 export default async function ProfilPage() {
   const user = await requireUser();
-  const cls = user.classId ? CLASSES[user.classId] : undefined;
-  const child = user.childId ? USERS[user.childId] : undefined;
+  const cls = user.classId ? await getClass(user.classId) : undefined;
+  const child = user.childId ? await getAccount(user.childId) : undefined;
   const initials = user.name.split(" ").map((w) => w[0]).slice(0, 2).join("");
   const rows: [string, string][] = [
     ["Nom", user.name],

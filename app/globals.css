@@ -305,3 +305,9 @@ table.data td { padding: 10px 8px; border-top: 1px solid #eef2f7; }
 .avatar { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
 .avatar.big { width: 72px; height: 72px; font-size: 26px; }
 .who-logout { width: 100%; min-height: 34px; font-size: 14px; }
+/* Administration */
+.pw-rules { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.ok-rule { color: var(--ok-ink); }
+.ko-rule { color: #b91c1c; }
+.creds { display: flex; flex-direction: column; gap: 4px; }
+.creds code { font-size: 16px; background: #fff; padding: 2px 8px; border-radius: 6px; user-select: all; }

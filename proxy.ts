@@ -24,7 +24,7 @@ export function proxy(request: NextRequest) {
   }
 
   const res = NextResponse.next();
-  res.cookies.set(COOKIE_NAME, makeToken(user.id), COOKIE_OPTIONS);
+  res.cookies.set(COOKIE_NAME, makeToken(user), COOKIE_OPTIONS);
   return res;
 }
 

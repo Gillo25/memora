@@ -54,14 +54,3 @@ export function homeFor(user: User) {
       return "/admin";
   }
 }
-
-/** Classes vers lesquelles un utilisateur peut partager, avec leurs élèves. */
-export function classesFor(user: User) {
-  const ids = user.role === "admin" ? Object.keys(CLASSES) : user.role === "enseignant" && user.classId ? [user.classId] : [];
-  return ids.map((id) => ({
-    ...CLASSES[id],
-    students: Object.values(USERS)
-      .filter((u) => u.role === "eleve" && u.classId === id)
-      .map((u) => ({ id: u.id, name: u.name })),
-  }));
-}

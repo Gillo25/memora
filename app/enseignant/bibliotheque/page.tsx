@@ -3,12 +3,12 @@ import Library from "@/components/Library";
 import LibrarySearch from "@/components/LibrarySearch";
 import { requireUser } from "@/lib/session";
 import { booksFor, CATALOG } from "@/lib/catalog";
-import { CLASSES, classesFor } from "@/lib/users";
+import { classesFor, getClass } from "@/lib/directory";
 
 export default async function BiblioEnseignant() {
   const user = await requireUser(["enseignant", "admin"]);
-  const classes = classesFor(user);
-  const mine = user.classId ? CLASSES[user.classId]?.level : undefined;
+  const classes = await classesFor(user);
+  const mine = user.classId ? (await getClass(user.classId))?.level : undefined;
   const sections = [
     { level: "primaire" as const, title: "Primaire (1P–8P)" },
     { level: "co" as const, title: "Cycle d'orientation (9e–11e)" },

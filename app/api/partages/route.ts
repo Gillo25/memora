@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { readToken } from "@/lib/session";
-import { USERS, classesFor } from "@/lib/users";
+import { classesFor, getAccount } from "@/lib/directory";
 import { isSource } from "@/lib/sources";
 import { saveShare, deleteShare, getShare, type Share } from "@/lib/shares";
 
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   if (!title) return new Response("Il manque un titre.", { status: 400 });
 
   // Destinataire : seulement une classe de l'enseignant, ou un élève de cette classe
-  const classes = classesFor(user);
+  const classes = await classesFor(user);
   let target: Share["target"];
   let targetLabel: string;
   if (body?.target?.type === "classe") {
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     const c = classes.find((x) => x.students.some((s) => s.id === body.target.userId));
     if (!c) return new Response("Élève non autorisé.", { status: 403 });
     target = { type: "eleve", userId: body.target.userId };
-    targetLabel = `${USERS[body.target.userId].name} (${c.label})`;
+    targetLabel = `${(await getAccount(body.target.userId))?.name ?? body.target.userId} (${c.label})`;
   } else {
     return new Response("Choisis une classe ou un élève.", { status: 400 });
   }

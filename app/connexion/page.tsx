@@ -23,7 +23,7 @@ export default async function ConnexionPage() {
           <p className="muted">Les élèves reçoivent leur identifiant et leur mot de passe de leur enseignant·e.</p>
           <LoginForm />
         </section>
-        <section className="card stack" style={{ flex: "1 1 320px", maxWidth: 460 }}>
+        <section id="demo" className="card stack" style={{ flex: "1 1 320px", maxWidth: 460 }}>
           <h2 style={{ fontSize: 22 }}>Comptes de démonstration</h2>
           <p className="small muted">Mot de passe pour tous : <strong>memora2026</strong></p>
           <p className="small muted">Ou entrez directement dans un espace :</p>

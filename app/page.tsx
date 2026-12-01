@@ -15,7 +15,7 @@ export default async function Home() {
       <header className="topbar">
         <div className="wrap">
           <Link href="/" className="brand"><img src="/logo-m.webp" alt="" /><span>Memora</span></Link>
-          <nav className="row" aria-label="Accueil">
+          <nav className="row top-links" aria-label="Accueil">
             <a href="#fonctionnalites" style={{ color: "var(--body)", textDecoration: "none" }}>Fonctionnalités</a>
             <a href="#ia" style={{ color: "var(--body)", textDecoration: "none" }}>L'assistant IA</a>
             <a href="#sources" style={{ color: "var(--body)", textDecoration: "none" }}>Sources</a>
@@ -35,8 +35,9 @@ export default async function Home() {
             Il explique, pose des questions et renvoie au bon passage du texte, sans jamais faire le travail à la place de l'élève.
           </p>
           <div className="row">
-            <Link href={cta} className="btn">Essayer Memora</Link>
-            <a href="#fonctionnalites" className="btn ghost">Découvrir</a>
+            <Link href={user ? cta : "/connexion#demo"} className="btn">Essayer Memora</Link>
+            <a href="#fonctionnalites" className="btn ghost desktop-only">Découvrir</a>
+            <Link href={cta} className="btn ghost mobile-only">{user ? "Mon espace" : "Se connecter"}</Link>
           </div>
         </div>
         <div style={{ flex: "1 1 340px", display: "flex", justifyContent: "center" }}>

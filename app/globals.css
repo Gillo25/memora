@@ -192,3 +192,10 @@ table.data td { padding: 10px 8px; border-top: 1px solid #eef2f7; }
   .search-form.compact select { display: none; }
   .search-form.compact input { flex: 1 1 auto !important; min-width: 0; }
 }
+/* Accueil : sur téléphone, la barre du haut ne garde que le logo et « Se connecter » passe dans le bloc principal */
+.mobile-only { display: none; }
+@media (max-width: 700px) {
+  .top-links { display: none; }
+  .desktop-only { display: none; }
+  .mobile-only { display: inline-flex; }
+}

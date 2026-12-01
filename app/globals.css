@@ -260,3 +260,12 @@ table.data td { padding: 10px 8px; border-top: 1px solid #eef2f7; }
 .upload-preview img { max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 10px; border: 1px solid var(--line); }
 .upload-remove { color: #b91c1c; border-color: #fecaca; }
 .upload-remove:hover { background: #fee2e2; color: #991b1b; }
+/* Photos et fichiers importés */
+.upload-grid { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.upload-thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
+.upload-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.upload-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 999px; border: none; background: rgba(255,255,255,.95); color: #b91c1c; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 6px rgba(15,37,55,.25); }
+.upload-x:hover { background: #fee2e2; }
+.upload-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.upload-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.upload-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }

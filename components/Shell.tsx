@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import SideNav from "./SideNav";
+import { sharesForStudent } from "@/lib/shares";
 import type { User } from "@/lib/users";
 
 const NAV: Record<User["role"], { href: string; label: string }[]> = {
@@ -29,12 +31,27 @@ const ROLE_LABEL: Record<User["role"], string> = {
 };
 
 /** compact : le menu latéral devient un bouton « Menu » en haut, pour laisser toute la place à la lecture. */
-export default function Shell({ user, active, children, compact }: { user: User; active: string; children: React.ReactNode; compact?: boolean }) {
+export default async function Shell({ user, active, children, compact }: { user: User; active: string; children: React.ReactNode; compact?: boolean }) {
   const role = `${ROLE_LABEL[user.role]}${user.classLabel ? ` · ${user.classLabel}` : ""}`;
+  // Élève : nombre de nouveautés (partages de l'enseignant pas encore vus) affiché sur « Mes devoirs »
+  let items: { href: string; label: string; badge?: number }[] = NAV[user.role];
+  if (user.role === "eleve") {
+    const unseen = await unseenCount(user);
+    if (unseen) items = items.map((i) => (i.href === "/eleve/devoirs" ? { ...i, badge: unseen } : i));
+  }
   return (
     <div className={compact ? "shell compact" : "shell"}>
-      <SideNav items={NAV[user.role]} active={active} name={user.name} role={role} />
+      <SideNav items={items} active={active} name={user.name} role={role} />
       <main className="main">{children}</main>
     </div>
   );
+}
+
+export const seenCookie = (userId: string) => `memora_vu_${userId}`;
+
+/** Partages publiés depuis la dernière visite de « Mes devoirs ». */
+export async function unseenCount(user: User) {
+  const lastSeen = decodeURIComponent((await cookies()).get(seenCookie(user.id))?.value ?? "");
+  const shares = await sharesForStudent(user).catch(() => []);
+  return shares.filter((s) => s.publishAt > lastSeen).length;
 }

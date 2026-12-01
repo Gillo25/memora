@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { logout } from "@/app/actions";
 
-type Item = { href: string; label: string };
+type Item = { href: string; label: string; badge?: number };
 
 /** Menu latéral sur ordinateur, menu repliable en haut sur téléphone. */
 export default function SideNav({ items, active, name, role }: { items: Item[]; active: string; name: string; role: string }) {
   const [open, setOpen] = useState(false);
+  const total = items.reduce((n, i) => n + (i.badge ?? 0), 0);
   return (
     <aside className={open ? "side open" : "side"}>
       <Link href="/" className="brand">
@@ -20,6 +21,7 @@ export default function SideNav({ items, active, name, role }: { items: Item[]; 
           {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
         </svg>
         {open ? "Fermer" : "Menu"}
+        {!open && total > 0 && <span className="nav-badge" aria-label={`${total} nouveauté(s)`}>{total}</span>}
       </button>
       <div className="collapsible" id="menu-principal">
         <nav aria-label="Navigation principale">
@@ -32,6 +34,7 @@ export default function SideNav({ items, active, name, role }: { items: Item[]; 
               onClick={() => setOpen(false)}
             >
               {item.label}
+              {item.badge ? <span className="nav-badge" aria-label={`${item.badge} nouveauté(s)`}>{item.badge}</span> : null}
             </Link>
           ))}
         </nav>

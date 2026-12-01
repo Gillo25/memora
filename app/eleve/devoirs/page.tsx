@@ -3,12 +3,17 @@ import Shell from "@/components/Shell";
 import { requireUser } from "@/lib/session";
 import Markdown from "@/components/Markdown";
 import { sharesForStudent } from "@/lib/shares";
+import { cookies } from "next/headers";
+import MarkSeen from "@/components/MarkSeen";
+import { seenCookie } from "@/components/Shell";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("fr-CH", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Zurich" });
 
 export default async function DevoirsPage() {
   const user = await requireUser(["eleve"]);
   const shared = await sharesForStudent(user).catch(() => []);
+  const lastSeen = decodeURIComponent((await cookies()).get(seenCookie(user.id))?.value ?? "");
+  const isNew = (iso: string) => iso > lastSeen;
   const prim = user.level === "primaire";
   const items = prim
     ? [
@@ -24,11 +29,14 @@ export default async function DevoirsPage() {
       <h1>Mes devoirs</h1>
       <section className="card stack">
         <h2 style={{ fontSize: 22 }}>De la part de ton enseignant</h2>
+        <MarkSeen cookieName={seenCookie(user.id)} hasNew={shared.some((s) => isNew(s.publishAt))} />
         {shared.length === 0 && <p className="muted">Rien de nouveau pour l'instant.</p>}
         {shared.map((s) => (
           <article key={s.id} className="soft stack" style={{ gap: 8 }}>
             <div className="row between">
-              <strong>{s.kind === "livre" ? "📗 Livre à lire" : "📝 Activité"} · {s.title}</strong>
+              <strong>
+                {isNew(s.publishAt) && <span className="badge new-badge">Nouveau</span>} {s.kind === "livre" ? "Livre à lire" : "Activité"} · {s.title}
+              </strong>
               <span className="small muted">{s.teacherName} · {fmt(s.publishAt)}</span>
             </div>
             {s.note && <p className="info">« {s.note} »</p>}

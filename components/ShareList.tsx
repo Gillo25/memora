@@ -8,7 +8,7 @@ import type { Share } from "@/lib/shares";
 const fmt = (iso: string) => new Date(iso).toLocaleString("fr-CH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Liste des partages de l'enseignant, avec statut (envoyé / programmé) et bouton pour annuler. */
-export default function ShareList({ shares }: { shares: Share[] }) {
+export default function ShareList({ shares, empty }: { shares: Share[]; empty?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState("");
   const now = new Date().toISOString();
@@ -22,6 +22,7 @@ export default function ShareList({ shares }: { shares: Share[] }) {
     else alert(await res.text());
   }
 
+  if (!shares.length && empty) return <p className="muted">{empty}</p>;
   if (!shares.length) return <p className="muted">Aucun partage pour l'instant. Partagez un livre depuis la bibliothèque, ou une activité depuis « Créer avec l'IA ».</p>;
 
   return (

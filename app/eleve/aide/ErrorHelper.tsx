@@ -162,7 +162,7 @@ export default function ErrorHelper() {
           </div>
           <input ref={picInput} id="photos" type="file" accept="image/*" multiple onChange={addPictures} className="sr-only" tabIndex={-1} aria-hidden="true" />
           <button type="button" className="btn ghost" onClick={() => picInput.current?.click()} disabled={pics.length >= MAX_IMAGES}>
-            📷 Ajouter des photos
+            Ajouter des photos
           </button>
           {pics.length > 0 && (
             <ul className="upload-grid" aria-label="Photos ajoutées">
@@ -186,13 +186,13 @@ export default function ErrorHelper() {
           </div>
           <input ref={docInput} id="fichiers" type="file" accept=".pdf,application/pdf,.txt,.md,.csv,text/plain" multiple onChange={addDocuments} className="sr-only" tabIndex={-1} aria-hidden="true" />
           <button type="button" className="btn ghost" onClick={() => docInput.current?.click()} disabled={docs.length >= MAX_FILES}>
-            📄 Ajouter des fichiers
+            Ajouter des fichiers
           </button>
           {docs.length > 0 && (
             <ul className="upload-list" aria-label="Fichiers ajoutés">
               {docs.map((d) => (
                 <li key={d.id}>
-                  <span className="upload-name">{d.isText ? "📝" : "📕"} {d.name}</span>
+                  <span className="upload-name">{d.name}</span>
                   <span className="small muted">{kb(d.size)}</span>
                   <button type="button" className="btn ghost sm upload-remove" onClick={() => setDocs((all) => all.filter((x) => x.id !== d.id))} aria-label={`Supprimer ${d.name}`}>
                     <TrashIcon /> Supprimer

@@ -100,7 +100,11 @@ export default function SharePanel({
         <input id={`note-${kind}`} type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="ex. À lire pour jeudi" />
       </div>
       {error && <div className="error" role="alert">{error}</div>}
-      {done && <div className="ok" role="status">✓ {done}</div>}
+      {done && (
+        <div className="ok" role="status">
+          ✓ {done} <a href="/enseignant/partages" style={{ fontWeight: 600 }}>Voir mes partages →</a>
+        </div>
+      )}
       <button type="button" className="btn" onClick={share} disabled={busy}>
         {busy ? "Envoi…" : when === "later" ? "Programmer le partage" : "Partager maintenant"}
       </button>

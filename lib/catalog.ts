@@ -53,6 +53,17 @@ export const CATALOG: Book[] = [
   { page: "Victor Hugo", title: "Victor Hugo", subject: "Français", source: "vikidia", levels: ["co"] },
   { page: "Molière", title: "Molière", subject: "Français", source: "vikidia", levels: ["co"] },
   { page: "Rhône", title: "Le Rhône", subject: "Géographie", source: "wikipedia", levels: ["co"] },
+
+  // Cycle d'orientation : articles Wikipédia (plus complets)
+  { page: "Léman", title: "Le Léman", subject: "Géographie", source: "wikipedia", levels: ["co"] },
+  { page: "Alpes", title: "Les Alpes", subject: "Géographie", source: "wikipedia", levels: ["co"] },
+  { page: "Histoire de la Suisse", title: "Histoire de la Suisse", subject: "Histoire", source: "wikipedia", levels: ["co"] },
+  { page: "Seconde Guerre mondiale", title: "La Seconde Guerre mondiale", subject: "Histoire", source: "wikipedia", levels: ["co"] },
+  { page: "Albert Einstein", title: "Albert Einstein", subject: "Sciences", source: "wikipedia", levels: ["co"] },
+  { page: "Électricité", title: "L'électricité", subject: "Sciences", source: "wikipedia", levels: ["co"] },
+  { page: "Nombre premier", title: "Les nombres premiers", subject: "Mathématiques", source: "wikipedia", levels: ["co"] },
+  { page: "Jean-Jacques Rousseau", title: "Jean-Jacques Rousseau", subject: "Français", source: "wikipedia", levels: ["co"] },
+  { page: "Vincent van Gogh", title: "Vincent van Gogh", subject: "Arts et musique", source: "wikipedia", levels: ["co"] },
 ];
 
 export function booksFor(level: Level) {

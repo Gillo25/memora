@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { SUBJECT_COLORS, type Book, type Subject } from "@/lib/catalog";
 
-export default function Bookshelf({ books }: { books: Book[] }) {
+export type ShelfBook = Book & { cover?: string };
+
+export default function Bookshelf({ books }: { books: ShelfBook[] }) {
   const subjects = Array.from(new Set(books.map((b) => b.subject))) as Subject[];
   const [filter, setFilter] = useState<Subject | "Tout">("Tout");
   const shown = books.filter((b) => filter === "Tout" || b.subject === filter);
@@ -18,8 +20,9 @@ export default function Bookshelf({ books }: { books: Book[] }) {
       <div className="books">
         {shown.map((b) => (
           <Link key={b.page} href={`/lire/${b.source}/${encodeURIComponent(b.page)}`} className="book">
-            <span className="cover" style={{ background: SUBJECT_COLORS[b.subject] }}>
+            <span className={b.cover ? "cover has-img" : "cover"} style={{ background: SUBJECT_COLORS[b.subject] }}>
               <span className="s">{b.subject}</span>
+              {b.cover && <img className="cover-img" src={b.cover} alt="" loading="lazy" referrerPolicy="no-referrer" />}
               <span className="t">{b.title}</span>
             </span>
             <span className="small muted">{b.source === "vikidia" ? "Vikidia" : "Wikipédia"}</span>

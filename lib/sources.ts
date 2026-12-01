@@ -64,7 +64,7 @@ function clean(text: string) {
     .trim();
 }
 
-async function api(source: Source, params: Record<string, string>) {
+export async function api(source: Source, params: Record<string, string>) {
   const url = new URL(SOURCES[source].api);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   url.searchParams.set("format", "json");

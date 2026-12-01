@@ -7,6 +7,7 @@ import AssistantDock from "@/components/AssistantDock";
 import { requireUser } from "@/lib/session";
 import { getArticle, isSource, SOURCES } from "@/lib/sources";
 import { homeFor } from "@/lib/users";
+import { getCoverCredit } from "@/lib/covers";
 
 export default async function LirePage({ params }: { params: Promise<{ source: string; page: string }> }) {
   const user = await requireUser();
@@ -28,6 +29,7 @@ export default async function LirePage({ params }: { params: Promise<{ source: s
   }
 
   const src = SOURCES[article.source];
+  const cover = await getCoverCredit(article.source, article.page);
   const plain = article.blocks.map((b) => b.text).join(". ");
   // Regroupe les éléments de liste consécutifs
   const groups: ({ kind: "list"; items: string[] } | { kind: "block"; type: string; text: string })[] = [];
@@ -49,6 +51,14 @@ export default async function LirePage({ params }: { params: Promise<{ source: s
         <article className="card stack">
           <h1>{article.title}</h1>
           <ReadAloud text={plain} targetId="texte" />
+          {cover && (
+            <figure className="article-img">
+              <img src={cover.url} alt={`Illustration : ${article.title}`} referrerPolicy="no-referrer" />
+              <figcaption className="small muted">
+                Image : {cover.author} · <a href={cover.pageUrl} target="_blank" rel="noreferrer">{cover.licence}</a>
+              </figcaption>
+            </figure>
+          )}
           <div id="texte" className="text">
             {groups.map((g, i) =>
               g.kind === "list" ? (

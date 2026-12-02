@@ -5,6 +5,8 @@ import { getArticle, articleText, isSource, SOURCES } from "@/lib/sources";
 import { aiModel, tutorRules, sanitizeMessages, streamToResponse, aiErrorResponse } from "@/lib/ai";
 
 export const maxDuration = 60;
+// Serveur à Francfort, plus proche des élèves genevois
+export const preferredRegion = "fra1";
 
 export async function POST(req: Request) {
   const user = readToken((await cookies()).get("memora_session")?.value);
@@ -32,6 +34,7 @@ ${articleText(article)}
   try {
     const result = streamText({
       model: aiModel(),
+      reasoning: "none", // réponse directe, sans phase de réflexion : beaucoup plus rapide
       system: `${tutorRules(level)}\n\n${context}`,
       messages,
       maxOutputTokens: 600,

@@ -4,6 +4,8 @@ import { readToken } from "@/lib/session";
 import { aiModel, tutorRules, streamToResponse, aiErrorResponse } from "@/lib/ai";
 
 export const maxDuration = 60;
+// Serveur à Francfort, plus proche des élèves genevois
+export const preferredRegion = "fra1";
 
 const MAX_IMAGES = 10;
 const MAX_FILES = 10;
@@ -72,6 +74,7 @@ export async function POST(req: Request) {
   try {
     const result = streamText({
       model: aiModel(),
+      reasoning: "none", // réponse directe, sans phase de réflexion : beaucoup plus rapide
       system: `${tutorRules(level)}
 
 TÂCHE : l'élève importe un exercice qu'il a déjà fait (texte, photos ou fichiers). Analyse-le question par question :

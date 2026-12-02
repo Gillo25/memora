@@ -5,6 +5,8 @@ import { getArticle, articleText, isSource, SOURCES } from "@/lib/sources";
 import { aiModel, levelLabel, streamToResponse, aiErrorResponse } from "@/lib/ai";
 
 export const maxDuration = 60;
+// Serveur à Francfort, plus proche des élèves genevois
+export const preferredRegion = "fra1";
 
 const TYPES: Record<string, string> = {
   exercices: "6 exercices progressifs (du plus facile au plus difficile), avec des questions de compréhension et d'application",
@@ -31,6 +33,7 @@ export async function POST(req: Request) {
   try {
     const result = streamText({
       model: aiModel(),
+      reasoning: "none", // réponse directe, sans phase de réflexion : beaucoup plus rapide
       system: `Tu aides un·e enseignant·e de l'école obligatoire du canton de Genève à préparer du matériel pédagogique avec Memora.
 Le matériel est destiné à ${levelLabel(level)}. Écris en français, avec un vocabulaire adapté à cet âge.
 Base-toi uniquement sur le texte fourni ; n'invente pas de faits qui n'y sont pas.

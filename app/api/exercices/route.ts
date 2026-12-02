@@ -44,7 +44,7 @@ Mise en forme simple : titres avec "## ", listes avec "- " ou "1. ", **gras** si
 <texte>
 ${articleText(article, 12000)}
 </texte>`,
-      maxOutputTokens: 2000,
+      maxOutputTokens: 5000, // assez pour un quiz complet et son corrigé
     });
     return await streamToResponse(result);
   } catch (e) {

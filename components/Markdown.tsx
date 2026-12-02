@@ -11,24 +11,25 @@ function inline(text: string) {
 export default function Markdown({ text }: { text: string }) {
   const lines = text.replace(/\r/g, "").split("\n");
   const out: React.ReactNode[] = [];
-  let list: { ordered: boolean; items: string[] } | null = null;
+  let list: { ordered: boolean; start: number; items: string[] } | null = null;
   const flush = () => {
     if (!list) return;
     const items = list.items.map((it, i) => <li key={i}>{inline(it)}</li>);
-    out.push(list.ordered ? <ol key={out.length}>{items}</ol> : <ul key={out.length}>{items}</ul>);
+    out.push(list.ordered ? <ol key={out.length} start={list.start}>{items}</ol> : <ul key={out.length}>{items}</ul>);
     list = null;
   };
   for (const raw of lines) {
     const line = raw.trimEnd();
     const ul = line.match(/^\s*[-*•]\s+(.*)$/);
-    const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    const ol = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
     if (ul || ol) {
       const ordered = !!ol;
       if (!list || list.ordered !== ordered) {
         flush();
-        list = { ordered, items: [] };
+        // une liste numérotée garde le numéro écrit par l'IA (ex. question 3 après des réponses a, b, c)
+        list = { ordered, start: ol ? Number(ol[1]) : 1, items: [] };
       }
-      list.items.push((ul ?? ol)![1]);
+      list.items.push(ol ? ol[2] : ul![1]);
       continue;
     }
     flush();

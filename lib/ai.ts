@@ -45,7 +45,7 @@ export function sanitizeMessages(input: unknown): ChatMessage[] {
     .map((m) => ({ role: m.role, content: String(m.content).slice(0, MAX_CHARS) }));
 }
 
-type StreamLike = { fullStream: AsyncIterable<{ type: string; text?: string; error?: unknown }> };
+type StreamLike = { fullStream: AsyncIterable<{ type: string; text?: string; error?: unknown; finishReason?: unknown }> };
 
 /**
  * Transforme un résultat streamText en réponse texte en continu.
@@ -81,6 +81,9 @@ export async function streamToResponse(result: StreamLike): Promise<Response> {
           return controller.close();
         }
         if (value.type === "text-delta" && value.text) controller.enqueue(encoder.encode(value.text));
+        if (value.type === "finish" && (value.finishReason === "length" || (value.finishReason as { unified?: string } | undefined)?.unified === "length")) {
+          controller.enqueue(encoder.encode("\n\n[Texte coupé : la réponse était trop longue. Demandez moins de questions ou relancez la génération.]"));
+        }
       } catch (e) {
         console.error("IA (en cours)", e);
         controller.close();

@@ -1,12 +1,15 @@
 import type { Source } from "./sources";
 import type { User } from "./users";
+import type { Quiz } from "./quiz";
 
 /** Ce qu'un enseignant partage : une activité créée (avec ou sans l'IA) ou un livre de la bibliothèque. */
 export type Share = {
   id: string;
-  kind: "activite" | "livre";
+  kind: "activite" | "livre" | "quiz";
   title: string;
   content?: string; // activité (Markdown)
+  quiz?: Quiz; // quiz interactif (avec les bonnes réponses : jamais envoyé tel quel à l'élève)
+  anonymous?: boolean; // quiz : l'enseignant ne voit pas qui a répondu quoi
   book?: { source: Source; page: string; title: string; subject: string };
   target: { type: "classe"; classId: string } | { type: "eleve"; userId: string };
   targetLabel: string;

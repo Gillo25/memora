@@ -6,6 +6,7 @@ import { sharesForStudent } from "@/lib/shares";
 import { cookies } from "next/headers";
 import MarkSeen from "@/components/MarkSeen";
 import { seenCookie } from "@/components/Shell";
+import { resultOf, whoKey } from "@/lib/quiz";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("fr-CH", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Zurich" });
 
@@ -26,6 +27,16 @@ export default async function DevoirsPage() {
         { t: "Lire « Jean Calvin » et préparer 3 questions", m: "Histoire · pour lundi", link: "/lire/vikidia/Jean%20Calvin" },
       ];
   const total = shared.length + examples.length;
+  // Quiz déjà faits : on affiche la note au lieu du bouton
+  const scores = new Map<string, string>();
+  await Promise.all(
+    shared
+      .filter((s) => s.kind === "quiz")
+      .map(async (s) => {
+        const r = await resultOf(s.id, whoKey(s.id, user.id, !!s.anonymous)).catch(() => null);
+        if (r) scores.set(s.id, `${r.score} / ${r.total}`);
+      }),
+  );
   return (
     <Shell user={user} active="/eleve/devoirs">
       <h1>Mes devoirs</h1>
@@ -42,10 +53,17 @@ export default async function DevoirsPage() {
                 <div className="grow">
                   <div className="row" style={{ gap: 8 }}>
                     {isNew(s.publishAt) && <span className="new-pill">Nouveau</span>}
-                    <strong>{s.kind === "livre" ? "Livre à lire" : "Activité"} · {s.title}</strong>
+                    <strong>{s.kind === "livre" ? "Livre à lire" : s.kind === "quiz" ? "Quiz" : "Activité"} · {s.title}</strong>
                   </div>
                   <p className="small muted">{s.teacherName} · {fmt(s.publishAt)}</p>
                 </div>
+                {s.kind === "quiz" && (
+                  scores.has(s.id) ? (
+                    <a href={`/eleve/quiz/${s.id}`} className="btn ghost sm">Fait · {scores.get(s.id)}</a>
+                  ) : (
+                    <a href={`/eleve/quiz/${s.id}`} className="btn sm">Faire le quiz</a>
+                  )
+                )}
                 {s.kind === "livre" && s.book && (
                   <a href={`/lire/${s.book.source}/${encodeURIComponent(s.book.page)}`} className="btn sm">Ouvrir le livre</a>
                 )}

@@ -31,13 +31,25 @@ export default function ShareList({ shares, empty }: { shares: Share[]; empty?: 
         const later = s.publishAt > now;
         return (
           <li key={s.id}>
-            <span>{s.kind === "livre" ? "📗" : "📝"}</span>
+            <span>{s.kind === "livre" ? "📗" : s.kind === "quiz" ? "🎯" : "📝"}</span>
             <span className="grow">
               <strong>
-                {s.kind === "livre" && s.book ? <Link href={`/lire/${s.book.source}/${encodeURIComponent(s.book.page)}`}>{s.title}</Link> : s.title}
+                {s.kind === "livre" && s.book ? (
+                  <Link href={`/lire/${s.book.source}/${encodeURIComponent(s.book.page)}`}>{s.title}</Link>
+                ) : s.kind === "quiz" ? (
+                  <Link href={`/enseignant/partages/${s.id}`}>{s.title}</Link>
+                ) : (
+                  s.title
+                )}
               </strong>
               <br />
-              <span className="small muted">→ {s.targetLabel}{s.note ? ` · « ${s.note} »` : ""}</span>
+              <span className="small muted">→ {s.targetLabel}{s.kind === "quiz" ? (s.anonymous ? " · quiz anonyme" : " · quiz avec les noms") : ""}{s.note ? ` · « ${s.note} »` : ""}</span>
+              {s.kind === "quiz" && !later && (
+                <>
+                  <br />
+                  <Link href={`/enseignant/partages/${s.id}`} className="small" style={{ fontWeight: 600 }}>Voir les résultats →</Link>
+                </>
+              )}
             </span>
             <span className="badge" style={later ? { background: "var(--warn-bg)", color: "var(--warn-ink)" } : { background: "var(--ok-bg)", color: "var(--ok-ink)" }}>
               {later ? `Programmé · ${fmt(s.publishAt)}` : `Envoyé · ${fmt(s.publishAt)}`}

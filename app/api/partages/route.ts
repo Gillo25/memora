@@ -4,6 +4,7 @@ import { readToken } from "@/lib/session";
 import { classesFor, getAccount } from "@/lib/directory";
 import { isSource } from "@/lib/sources";
 import { saveShare, deleteShare, getShare, type Share } from "@/lib/shares";
+import { cleanQuiz } from "@/lib/quiz";
 
 async function teacher() {
   const user = readToken((await cookies()).get("memora_session")?.value);
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   if (!user) return new Response("Réservé aux enseignants.", { status: 403 });
   const body = await req.json().catch(() => null);
 
-  const kind = body?.kind === "livre" ? "livre" : body?.kind === "activite" ? "activite" : null;
+  const kind = body?.kind === "livre" ? "livre" : body?.kind === "activite" ? "activite" : body?.kind === "quiz" ? "quiz" : null;
   if (!kind) return new Response("Type de partage inconnu.", { status: 400 });
   const title = typeof body?.title === "string" ? body.title.trim().slice(0, 160) : "";
   if (!title) return new Response("Il manque un titre.", { status: 400 });
@@ -62,7 +63,12 @@ export async function POST(req: Request) {
     createdAt: new Date().toISOString(),
   };
 
-  if (kind === "activite") {
+  if (kind === "quiz") {
+    const quiz = cleanQuiz(body?.quiz);
+    if (!quiz) return new Response("Le quiz est incomplet : chaque question doit avoir au moins 2 réponses et une bonne réponse.", { status: 400 });
+    share.quiz = quiz;
+    share.anonymous = body?.anonymous === true;
+  } else if (kind === "activite") {
     const content = typeof body?.content === "string" ? body.content.trim().slice(0, 20_000) : "";
     if (!content) return new Response("L'activité est vide.", { status: 400 });
     share.content = content;

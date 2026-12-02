@@ -4,11 +4,17 @@ import { useState } from "react";
 import Markdown from "@/components/Markdown";
 import { useStream } from "@/components/useStream";
 import SharePanel, { type ShareClass } from "@/components/SharePanel";
+import QuizEditor from "./QuizEditor";
+import type { Quiz } from "@/lib/quiz";
 
-/** Version élève : on retire le corrigé réservé à l'enseignant. */
+/** Version élève : on retire le corrigé réservé à l'enseignant (à partir de son titre, pas du premier « --- »). */
 function forStudents(md: string) {
-  const i = md.search(/\n-{3,}\s*\n[\s\S]*corrig/i);
-  return (i >= 0 ? md.slice(0, i) : md).trim();
+  const lines = md.split("\n");
+  const h = lines.findIndex((l) => /corrig/i.test(l) && /^\s*(#{1,6}\s|\*\*|corrig)/i.test(l));
+  if (h < 0) return md.trim();
+  let cut = h;
+  while (cut > 0 && (!lines[cut - 1].trim() || /^\s*-{3,}\s*$/.test(lines[cut - 1]))) cut--;
+  return lines.slice(0, cut).join("\n").trim();
 }
 
 type Item = { page: string; title: string; source: string; subject: string; levels: string[] };
@@ -31,12 +37,34 @@ export default function Generator({ catalog, defaultLevel, classes }: { catalog:
   const [error, setError] = useState("");
   const { run, loading } = useStream();
   const [editing, setEditing] = useState(false);
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [quizLoading, setQuizLoading] = useState(false);
+  const [count, setCount] = useState(8);
+  const isQuiz = type === "quiz";
+  const busy = loading || quizLoading;
+  const resourceTitle = custom.trim() || options.find((b) => `${b.source}|${b.page}` === choice)?.title || "";
 
   async function generate(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setOutput("");
+    setQuiz(null);
+    setEditing(false);
     const [source, page] = custom.trim() ? ["vikidia", custom.trim()] : choice.split("|");
+    if (isQuiz) {
+      // Quiz interactif : l'IA renvoie des questions structurées (questions, réponses, bonne réponse)
+      setQuizLoading(true);
+      try {
+        const res = await fetch("/api/quiz", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source, page, level, consigne, count }) });
+        if (!res.ok) throw new Error((await res.text()) || "La génération a échoué.");
+        setQuiz((await res.json()).quiz);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "La génération a échoué.");
+      } finally {
+        setQuizLoading(false);
+      }
+      return;
+    }
     const res = await run("/api/exercices", { source, page, level, type, consigne }, setOutput);
     if (!res.ok && res.error) setError(res.error);
   }
@@ -64,16 +92,54 @@ export default function Generator({ catalog, defaultLevel, classes }: { catalog:
         <div className="field">
           <span style={{ fontWeight: 600, fontSize: 15 }}>Type d'activité</span>
           <div className="row" style={{ gap: 8 }}>
-            {TYPES.map((t) => <button key={t.id} type="button" className="pill" aria-pressed={type === t.id} onClick={() => setType(t.id)}>{t.label}</button>)}
+            {TYPES.map((t) => <button key={t.id} type="button" className="pill" aria-pressed={type === t.id} onClick={() => { setType(t.id); setOutput(""); setQuiz(null); setEditing(false); }}>{t.label}{t.id === "quiz" ? " interactif" : ""}</button>)}
           </div>
         </div>
+        {isQuiz && (
+          <div className="field">
+            <label htmlFor="nb">Nombre de questions</label>
+            <select id="nb" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+              {[5, 8, 10, 12, 15].map((n) => <option key={n} value={n}>{n} questions</option>)}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="consigne">Précision (facultatif)</label>
           <input id="consigne" type="text" value={consigne} onChange={(e) => setConsigne(e.target.value)} maxLength={300} placeholder="ex. pour des élèves en difficulté de lecture" />
         </div>
         {error && <div className="error" role="alert">{error}</div>}
-        <button className="btn" type="submit" disabled={loading}>{loading ? "Génération…" : "Générer"}</button>
+        <button className="btn" type="submit" disabled={busy}>{busy ? "Génération…" : isQuiz ? "Générer le quiz" : "Générer"}</button>
       </form>
+      {isQuiz ? (
+      <section className="card stack" style={{ flex: "2 1 460px" }} aria-live="polite">
+        <h2 style={{ fontSize: 21 }}>Quiz interactif</h2>
+        {quizLoading && <p className="muted">L'IA prépare les questions… (quelques secondes)</p>}
+        {quiz && (
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="pill" aria-pressed={!editing} onClick={() => setEditing(false)}>Aperçu</button>
+            <button type="button" className="pill" aria-pressed={editing} onClick={() => setEditing(true)}>Modifier</button>
+          </div>
+        )}
+        {quiz ? (
+          <QuizEditor quiz={quiz} onChange={setQuiz} editing={editing} />
+        ) : !quizLoading && (
+          <div className="stack" style={{ gap: 10 }}>
+            <p className="muted">Les élèves répondent directement dans Memora. La note est calculée automatiquement et vous voyez les résultats de la classe.</p>
+            <button type="button" className="btn ghost sm" style={{ alignSelf: "flex-start" }}
+              onClick={() => { setQuiz({ title: `Quiz : ${resourceTitle}`, consigne: "Lis le texte, puis choisis la bonne réponse.", questions: [{ q: "", choices: ["", "", "", ""], answer: 0, explain: "" }] }); setEditing(true); }}>
+              ✏️ Créer le quiz moi-même, sans l'IA
+            </button>
+          </div>
+        )}
+        {quiz && (
+          <div className="card stack" style={{ background: "var(--bg)", border: "1px solid var(--line)", padding: 18, gap: 10 }}>
+            <h3 style={{ fontSize: 19 }}>Partager le quiz</h3>
+            <p className="small muted">Les élèves le font dans « Mes devoirs ». Les bonnes réponses ne leur sont montrées qu'après avoir validé.</p>
+            <SharePanel kind="quiz" title={quiz.title} quiz={quiz} classes={classes} />
+          </div>
+        )}
+      </section>
+      ) : (
       <section className="card stack" style={{ flex: "2 1 460px" }} aria-live="polite">
         <div className="row between">
           <h2 style={{ fontSize: 21 }}>Proposition de l'IA</h2>
@@ -113,6 +179,7 @@ export default function Generator({ catalog, defaultLevel, classes }: { catalog:
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Quiz } from "@/lib/quiz";
 
 export type ShareClass = { id: string; label: string; students: { id: string; name: string }[] };
 type Book = { source: string; page: string; title: string; subject: string };
@@ -14,12 +15,14 @@ export default function SharePanel({
   title,
   content,
   book,
+  quiz,
   classes,
   onShared,
 }: {
-  kind: "activite" | "livre";
+  kind: "activite" | "livre" | "quiz";
   title: string;
   content?: string;
+  quiz?: Quiz;
   book?: Book;
   classes: ShareClass[];
   onShared?: () => void;
@@ -28,6 +31,7 @@ export default function SharePanel({
   const [when, setWhen] = useState<"now" | "later">("now");
   const [date, setDate] = useState("");
   const [note, setNote] = useState("");
+  const [anonymous, setAnonymous] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
@@ -50,6 +54,8 @@ export default function SharePanel({
           title,
           content,
           book,
+          quiz,
+          anonymous: kind === "quiz" ? anonymous : undefined,
           note,
           target: type === "classe" ? { type, classId: id } : { type, userId: id },
           publishAt: when === "later" ? new Date(date).toISOString() : "",
@@ -95,6 +101,20 @@ export default function SharePanel({
             style={{ font: "inherit", padding: "10px 12px", border: "1.5px solid #cbd5e1", borderRadius: 10 }} />
         )}
       </div>
+      {kind === "quiz" && (
+        <div className="field">
+          <span style={{ fontWeight: 600, fontSize: 15 }}>Résultats</span>
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="pill" aria-pressed={!anonymous} onClick={() => setAnonymous(false)}>Avec les noms</button>
+            <button type="button" className="pill" aria-pressed={anonymous} onClick={() => setAnonymous(true)}>Anonymes</button>
+          </div>
+          <p className="small muted">
+            {anonymous
+              ? "Vous verrez la moyenne et les questions difficiles pour la classe, mais pas qui a répondu quoi. Idéal pour un sondage de compréhension sans pression."
+              : "Vous verrez la note de chaque élève, pour suivre ses progrès et l'aider."}
+          </p>
+        </div>
+      )}
       <div className="field">
         <label htmlFor={`note-${kind}`}>Message pour les élèves (facultatif)</label>
         <input id={`note-${kind}`} type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="ex. À lire pour jeudi" />

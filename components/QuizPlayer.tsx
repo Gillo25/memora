@@ -17,6 +17,9 @@ export default function QuizPlayer({ shareId, quiz, anonymous, done }: { shareId
   const [result, setResult] = useState<Graded | null>(done?.graded ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Après le passage automatique à la question suivante, la souris est encore sur une réponse :
+  // on n'affiche pas l'effet de survol tant qu'elle n'a pas bougé (sinon la réponse semble déjà cochée).
+  const [fresh, setFresh] = useState(false);
 
   const answered = answers.filter((a) => a >= 0).length;
 
@@ -80,7 +83,7 @@ export default function QuizPlayer({ shareId, quiz, anonymous, done }: { shareId
 
   const x = quiz.questions[i];
   return (
-    <section className="card stack quiz-play" style={{ gap: 16 }}>
+    <section className={fresh ? "card stack quiz-play no-hover" : "card stack quiz-play"} style={{ gap: 16 }} onPointerMove={() => fresh && setFresh(false)}>
       <div className="row between">
         <span className="kicker">Question {i + 1} sur {n}</span>
         <span className="small muted">{answered} / {n} répondues</span>
@@ -97,7 +100,12 @@ export default function QuizPlayer({ shareId, quiz, anonymous, done }: { shareId
             className={answers[i] === k ? "quiz-choice is-picked" : "quiz-choice"}
             onClick={() => {
               setAnswers(answers.map((a, j) => (j === i ? k : a)));
-              if (i < n - 1) setTimeout(() => setI(i + 1), 250);
+              if (i < n - 1)
+                setTimeout(() => {
+                  (document.activeElement as HTMLElement | null)?.blur();
+                  setFresh(true);
+                  setI(i + 1);
+                }, 250);
             }}
           >
             <span className="quiz-letter">{LETTERS[k]}</span> {c}

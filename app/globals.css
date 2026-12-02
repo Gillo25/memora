@@ -438,3 +438,4 @@ body:has(.side.open) .mascot-dock { display: none; }
 .quiz-hist { display: flex; align-items: flex-end; gap: 10px; min-height: 150px; padding-top: 10px; }
 .quiz-hist-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; max-width: 48px; }
 .quiz-hist-col .bar { display: block; width: 100%; min-height: 2px; border-radius: 6px 6px 0 0; background: var(--primary); }
+.quiz-play.no-hover .quiz-choice:not(.is-picked):hover { border-color: var(--line); background: #fff; }

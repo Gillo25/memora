@@ -57,6 +57,7 @@ export default async function DevoirsPage() {
                     <strong>{s.kind === "livre" ? "Livre à lire" : s.kind === "quiz" ? "Quiz" : "Activité"} · {s.title}</strong>
                   </div>
                   <p className="small muted">{s.teacherName} · {fmt(s.publishAt)}</p>
+                  {s.dueAt && <DueLine iso={s.dueAt} />}
                 </div>
                 {s.kind === "quiz" && (
                   scores.has(s.id) ? (
@@ -93,5 +94,22 @@ export default async function DevoirsPage() {
       </section>
       <p className="small muted">Les nouveaux devoirs apparaissent ici automatiquement, sans recharger la page.</p>
     </Shell>
+  );
+}
+
+/** « À rendre pour… » avec un badge : en retard, aujourd'hui, demain, bientôt. */
+function DueLine({ iso }: { iso: string }) {
+  const due = new Date(iso);
+  const hours = (due.getTime() - Date.now()) / 3_600_000;
+  const day = (d: Date) => d.toLocaleDateString("fr-CA", { timeZone: "Europe/Zurich" });
+  const today = day(new Date());
+  const tomorrow = day(new Date(Date.now() + 86_400_000));
+  const status =
+    hours < 0 ? { t: "En retard", c: "late" } : day(due) === today ? { t: "Aujourd'hui", c: "soon" } : day(due) === tomorrow ? { t: "Demain", c: "soon" } : hours < 24 * 7 ? { t: "Cette semaine", c: "week" } : null;
+  return (
+    <p className="due-line">
+      <span>À rendre {fmt(iso)}</span>
+      {status && <span className={`due-badge ${status.c}`}>{status.t}</span>}
+    </p>
   );
 }

@@ -30,6 +30,8 @@ export default function SharePanel({
   const [who, setWho] = useState(classes[0] ? `classe:${classes[0].id}` : "");
   const [when, setWhen] = useState<"now" | "later">("now");
   const [date, setDate] = useState("");
+  const [hasEnd, setHasEnd] = useState(false);
+  const [end, setEnd] = useState("");
   const [note, setNote] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,7 +44,10 @@ export default function SharePanel({
     setError("");
     setDone("");
     if (!who) return setError("Choisis une classe ou un élève.");
-    if (when === "later" && !date) return setError("Choisis la date et l'heure.");
+    if (when === "later" && !date) return setError("Choisis la date et l'heure de début.");
+    if (hasEnd && !end) return setError("Choisis la date de fin, ou retire-la.");
+    const start = when === "later" ? new Date(date) : new Date();
+    if (hasEnd && new Date(end) <= start) return setError("La date de fin doit être après la date de début.");
     const [type, id] = who.split(":");
     setBusy(true);
     try {
@@ -59,11 +64,13 @@ export default function SharePanel({
           note,
           target: type === "classe" ? { type, classId: id } : { type, userId: id },
           publishAt: when === "later" ? new Date(date).toISOString() : "",
+          dueAt: hasEnd ? new Date(end).toISOString() : "",
         }),
       });
       if (!res.ok) throw new Error((await res.text()) || "Le partage a échoué.");
       const { share } = await res.json();
-      setDone(when === "later" ? `Programmé pour ${share.targetLabel}, visible ${fmt(share.publishAt)}.` : `Partagé avec ${share.targetLabel}.`);
+      const fin = share.dueAt ? ` À rendre ${fmt(share.dueAt)}.` : "";
+      setDone((when === "later" ? `Programmé pour ${share.targetLabel}, visible ${fmt(share.publishAt)}.` : `Partagé avec ${share.targetLabel}.`) + fin);
       setNote("");
       onShared?.();
     } catch (e) {
@@ -91,15 +98,25 @@ export default function SharePanel({
         </select>
       </div>
       <div className="field">
-        <span style={{ fontWeight: 600, fontSize: 15 }}>Quand</span>
+        <span style={{ fontWeight: 700, fontSize: 15 }}>Début</span>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="pill" aria-pressed={when === "now"} onClick={() => setWhen("now")}>Maintenant</button>
-          <button type="button" className="pill" aria-pressed={when === "later"} onClick={() => setWhen("later")}>Programmer</button>
+          <button type="button" className="pill" aria-pressed={when === "later"} onClick={() => setWhen("later")}>Choisir une date</button>
         </div>
         {when === "later" && (
-          <input type="datetime-local" aria-label="Date et heure de publication" min={minDate} value={date} onChange={(e) => setDate(e.target.value)}
-            style={{ font: "inherit", padding: "10px 12px", border: "1.5px solid #cbd5e1", borderRadius: 10 }} />
+          <input type="datetime-local" aria-label="Date et heure de début" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} />
         )}
+      </div>
+      <div className="field">
+        <span style={{ fontWeight: 700, fontSize: 15 }}>Fin <span className="muted" style={{ fontWeight: 400 }}>(facultatif)</span></span>
+        <div className="row" style={{ gap: 8 }}>
+          <button type="button" className="pill" aria-pressed={!hasEnd} onClick={() => setHasEnd(false)}>Pas de date de fin</button>
+          <button type="button" className="pill" aria-pressed={hasEnd} onClick={() => setHasEnd(true)}>À rendre pour le…</button>
+        </div>
+        {hasEnd && (
+          <input type="datetime-local" aria-label="Date et heure de fin" min={when === "later" && date ? date : minDate} value={end} onChange={(e) => setEnd(e.target.value)} />
+        )}
+        {hasEnd && <p className="small muted">La date de fin s'affiche dans « Mes devoirs » et dans le calendrier des élèves et des parents.</p>}
       </div>
       {kind === "quiz" && (
         <div className="field">

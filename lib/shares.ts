@@ -16,7 +16,8 @@ export type Share = {
   note?: string;
   teacherId: string;
   teacherName: string;
-  publishAt: string; // ISO : date à partir de laquelle les élèves le voient
+  publishAt: string; // ISO : date de début, à partir de laquelle les élèves le voient
+  dueAt?: string; // ISO : date de fin (à rendre / à faire pour), facultative
   createdAt: string;
 };
 

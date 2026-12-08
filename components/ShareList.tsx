@@ -55,6 +55,11 @@ export default function ShareList({ shares, empty }: { shares: Share[]; empty?: 
             <span className="badge" style={later ? { background: "var(--warn-bg)", color: "var(--warn-ink)" } : { background: "var(--ok-bg)", color: "var(--ok-ink)" }}>
               {later ? `Programmé · ${fmt(s.publishAt)}` : `Envoyé · ${fmt(s.publishAt)}`}
             </span>
+            {s.dueAt && (
+              <span className="badge" style={s.dueAt < now ? { background: "#f1f5f9", color: "var(--muted)" } : { background: "var(--tint)", color: "var(--primary-dark)" }}>
+                {s.dueAt < now ? "Terminé" : "À rendre"} · {fmt(s.dueAt)}
+              </span>
+            )}
             <button type="button" className="btn ghost sm upload-remove" onClick={() => remove(s.id)} disabled={busy === s.id}>
               {busy === s.id ? "…" : "Annuler"}
             </button>

@@ -51,6 +51,16 @@ export async function POST(req: Request) {
     if (d.getTime() > Date.now()) publishAt = d;
   }
 
+  // Date de fin (facultative) : après le début, un an maximum
+  let dueAt: string | undefined;
+  if (typeof body?.dueAt === "string" && body.dueAt) {
+    const d = new Date(body.dueAt);
+    if (Number.isNaN(d.getTime())) return new Response("Date de fin invalide.", { status: 400 });
+    if (d.getTime() <= publishAt.getTime()) return new Response("La date de fin doit être après la date de début.", { status: 400 });
+    if (d.getTime() > Date.now() + 366 * 24 * 3600 * 1000) return new Response("Date de fin trop lointaine (un an maximum).", { status: 400 });
+    dueAt = d.toISOString();
+  }
+
   const share: Share = {
     id: randomUUID(),
     kind,
@@ -61,6 +71,7 @@ export async function POST(req: Request) {
     teacherId: user.id,
     teacherName: user.name,
     publishAt: publishAt.toISOString(),
+    dueAt,
     createdAt: new Date().toISOString(),
   };
 

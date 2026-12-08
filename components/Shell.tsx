@@ -10,6 +10,7 @@ const NAV: Record<User["role"], { href: string; label: string }[]> = {
     { href: "/eleve", label: "Ma bibliothèque" },
     { href: "/eleve/aide", label: "Comprendre mes erreurs" },
     { href: "/eleve/devoirs", label: "Mes devoirs" },
+    { href: "/calendrier", label: "Calendrier" },
   ],
   enseignant: [
     { href: "/enseignant", label: "Ma classe" },
@@ -18,10 +19,12 @@ const NAV: Record<User["role"], { href: string; label: string }[]> = {
     { href: "/enseignant/livres-pdf", label: "Mes livres PDF" },
     { href: "/enseignant/partages", label: "Mes partages" },
     { href: "/messages", label: "Messages des parents" },
+    { href: "/calendrier", label: "Calendrier" },
   ],
   parent: [
     { href: "/parent", label: "Suivi de mon enfant" },
     { href: "/messages", label: "Contacter l'enseignant·e" },
+    { href: "/calendrier", label: "Calendrier" },
   ],
   admin: [
     { href: "/admin", label: "Administration" },
@@ -29,6 +32,7 @@ const NAV: Record<User["role"], { href: string; label: string }[]> = {
     { href: "/enseignant/partages", label: "Tous les partages" },
     { href: "/enseignant/livres-pdf", label: "Tous les livres PDF" },
     { href: "/admin/messages", label: "Messages parents-profs" },
+    { href: "/calendrier", label: "Calendrier" },
   ],
 };
 

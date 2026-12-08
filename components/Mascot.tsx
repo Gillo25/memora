@@ -13,7 +13,26 @@ export type MascotMood = "idle" | "happy" | "talk" | "think" | "sleep" | "surpri
 const BLUE = { b0: "#8be6ff", b1: "#2fb4ff", b2: "#0a6cf0", l0: "#9eeaff", l1: "#1c95f5", cheek: "#7fd6ff", mouth: "#0b4fae", eyeLine: "#3d9cff", shine: "#cfeeff" };
 const EVIL = { b0: "#ff6b81", b1: "#c0123c", b2: "#2a0a2e", l0: "#a855f7", l1: "#3b0764", cheek: "#a21caf", mouth: "#1a0012", eyeLine: "#ff2d55", shine: "#ff8fa3" };
 
-export default function Mascot({ mood = "idle", size = 96, follow = true, hero = false, evil = false }: { mood?: MascotMood; size?: number; follow?: boolean; hero?: boolean; evil?: boolean }) {
+/**
+ * buff : « Goutte musclée » (biceps, bandeau de sport) ; lift : bras levés pour soulever un poids.
+ */
+export default function Mascot({
+  mood = "idle",
+  size = 96,
+  follow = true,
+  hero = false,
+  evil = false,
+  buff = false,
+  lift = false,
+}: {
+  mood?: MascotMood;
+  size?: number;
+  follow?: boolean;
+  hero?: boolean;
+  evil?: boolean;
+  buff?: boolean;
+  lift?: boolean;
+}) {
   const id = useId().replace(/:/g, "");
   const root = useRef<SVGSVGElement>(null);
   const eyes = useRef<SVGGElement>(null);
@@ -86,9 +105,14 @@ export default function Mascot({ mood = "idle", size = 96, follow = true, hero =
   const g = (n: string) => `m${id}${n}`;
   const C = evil ? EVIL : BLUE;
   if (evil) hero = false;
+  if (buff) {
+    hero = false;
+    evil = false;
+  }
+  const limb = `url(#${g("l")})`;
 
   return (
-    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
+    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
       <defs>
         <radialGradient id={g("b")} cx="38%" cy="30%" r="75%">
           <stop offset="0" stopColor={C.b0} />
@@ -110,15 +134,49 @@ export default function Mascot({ mood = "idle", size = 96, follow = true, hero =
         )}
         <g className="m-foot m-foot-l"><ellipse cx="80" cy="200" rx="15" ry="11" fill={`url(#${g("l")})`} /></g>
         <g className="m-foot m-foot-r"><ellipse cx="120" cy="200" rx="15" ry="11" fill={`url(#${g("l")})`} /></g>
-        <g className="m-arm m-arm-l">
+        {buff ? (
+          lift ? (
+            // Bras levés : la goutte soulève un poids au-dessus de sa tête
+            <g className="m-lift-arms">
+              <path d="M58 132 C44 112 40 84 48 52" fill="none" stroke={limb} strokeWidth="24" strokeLinecap="round" />
+              <path d="M142 132 C156 112 160 84 152 52" fill="none" stroke={limb} strokeWidth="24" strokeLinecap="round" />
+              <ellipse cx="44" cy="96" rx="15" ry="12" fill={limb} />
+              <ellipse cx="156" cy="96" rx="15" ry="12" fill={limb} />
+              <circle cx="50" cy="44" r="14" fill={limb} />
+              <circle cx="150" cy="44" r="14" fill={limb} />
+              <ellipse cx="40" cy="92" rx="4" ry="6" fill="#fff" opacity=".6" />
+              <ellipse cx="152" cy="92" rx="4" ry="6" fill="#fff" opacity=".6" />
+            </g>
+          ) : (
+            // Pose de bodybuilder : les deux biceps contractés
+            <g>
+              <g className="m-arm m-flex-l">
+                <path d="M40 140 C20 142 8 132 10 112 C12 98 16 90 22 84" fill="none" stroke={limb} strokeWidth="22" strokeLinecap="round" />
+                <ellipse className="m-bicep" cx="24" cy="122" rx="16" ry="13" fill={limb} />
+                <circle cx="24" cy="80" r="13" fill={limb} />
+                <ellipse cx="19" cy="117" rx="4" ry="6" fill="#fff" opacity=".65" />
+              </g>
+              <g className="m-arm m-flex-r">
+                <path d="M160 140 C180 142 192 132 190 112 C188 98 184 90 178 84" fill="none" stroke={limb} strokeWidth="22" strokeLinecap="round" />
+                <ellipse className="m-bicep" cx="176" cy="122" rx="16" ry="13" fill={limb} />
+                <circle cx="176" cy="80" r="13" fill={limb} />
+                <ellipse cx="181" cy="117" rx="4" ry="6" fill="#fff" opacity=".65" />
+              </g>
+            </g>
+          )
+        ) : (
+          <>
+          <g className="m-arm m-arm-l">
           <ellipse cx="34" cy="150" rx="13" ry="21" transform="rotate(30 34 150)" fill={`url(#${g("l")})`} />
           <ellipse cx="29" cy="141" rx="3" ry="6" transform="rotate(30 29 141)" fill="#fff" opacity=".7" />
         </g>
-        <g className="m-arm m-arm-r">
+          <g className="m-arm m-arm-r">
           <ellipse cx="166" cy="150" rx="13" ry="21" transform="rotate(-30 166 150)" fill={`url(#${g("l")})`} />
           <ellipse cx="169" cy="141" rx="3" ry="6" transform="rotate(-30 169 141)" fill="#fff" opacity=".7" />
         </g>
 
+          </>
+        )}
         {evil && (
           <g className="m-horns">
             <path d="M66 84 C58 66 56 50 62 36 C70 50 80 62 88 70 Z" fill="#3b0764" stroke="#a855f7" strokeWidth="3" strokeLinejoin="round" />
@@ -134,6 +192,15 @@ export default function Mascot({ mood = "idle", size = 96, follow = true, hero =
           <ellipse cx="150" cy="96" rx="12" ry="6" transform="rotate(30 150 96)" fill="#fff" opacity={evil ? 0.35 : 0.7} />
           <ellipse cx="56" cy="108" rx="4" ry="12" transform="rotate(20 56 108)" fill="#fff" opacity={evil ? 0.25 : 0.45} />
 
+          {buff && (
+            // Bandeau de sport et petite goutte d'effort
+            <g className="m-band">
+              <path d="M46 102 C70 90 130 90 156 100 L158 114 C130 104 70 104 44 116 Z" fill="#ef4444" />
+              <path d="M46 106 C70 96 130 96 156 104" fill="none" stroke="#fff" strokeWidth="2.5" opacity=".8" />
+              <path d="M46 108 l-18 -8 l4 14 Z M46 110 l-14 12 l14 -2 Z" fill="#dc2626" />
+              <path className="m-sweat" d="M160 124 C156 132 156 138 160 140 C164 138 164 132 160 124 Z" fill="#bfefff" stroke="#fff" strokeWidth="1.5" />
+            </g>
+          )}
           <g ref={face}>
             {hero && (
               <path d="M56 116 C70 108 90 110 100 116 C110 110 130 108 144 116 C146 128 140 142 124 144 C112 145 104 138 100 132 C96 138 88 145 76 144 C60 142 54 128 56 116 Z" fill="#6d28d9" />
@@ -166,6 +233,10 @@ export default function Mascot({ mood = "idle", size = 96, follow = true, hero =
             </g>
           </g>
 
+          {buff && mood !== "sleep" && mood !== "happy" && (
+            // Sourcils déterminés
+            <path d="M66 112 L90 118 M134 112 L110 118" stroke="#0b4fae" strokeWidth="5" strokeLinecap="round" />
+          )}
           {evil && mood !== "sleep" && (
             // Sourcils froncés : regard de méchant
             <path className="m-brows" d="M62 106 L92 118 M138 106 L108 118" stroke="#1a0012" strokeWidth="7" strokeLinecap="round" />

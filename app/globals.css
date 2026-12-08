@@ -635,3 +635,23 @@ aside.assistant.evil .btn:not(.ghost):hover { background: #581c87; border-color:
 }
 @keyframes evil-burst { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(26); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mascot-dock.morphing .fab.mascot, .evil-burst, .mascot-svg.evil .m-evil-pupil { animation: none !important; } }
+
+/* Easter egg : la Goutte musclée (taper « memora ») */
+.mascot-svg.buff .m-bicep { transform-box: fill-box; transform-origin: 50% 50%; animation: m-flex 1.1s ease-in-out infinite; }
+.mascot-svg.buff .m-flex-l, .mascot-svg.buff .m-flex-r { transform-box: fill-box; }
+.mascot-svg.buff .m-flex-l { transform-origin: 100% 80%; animation: m-flex-arm-l 1.1s ease-in-out infinite; }
+.mascot-svg.buff .m-flex-r { transform-origin: 0 80%; animation: m-flex-arm-r 1.1s ease-in-out infinite; }
+.mascot-svg.buff .m-sweat { animation: m-sweat 2.4s ease-in infinite; }
+.mascot-dock.buff .mascot-tip { background: #fff7ed; color: #9a3412; border-color: #fdba74; }
+.mascot-dock.buff .mascot-tip::after { background: #fff7ed; border-color: #fdba74; }
+.mascot-dock.squatting .mascot-body { animation: mascot-squat .7s ease-in-out 5; }
+.o-cover, .flying-o { position: fixed; z-index: 60; pointer-events: none; }
+.flying-o { display: grid; place-items: center; text-align: center; will-change: transform; text-shadow: 0 2px 6px rgba(15,37,55,.25); }
+aside.assistant.buff .sheet-head { background: linear-gradient(90deg, #fff7ed, #ffedd5); }
+aside.assistant.buff .msg.assistant { border-left: 3px solid #f97316; }
+@keyframes m-flex { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+@keyframes m-flex-arm-l { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(6deg); } }
+@keyframes m-flex-arm-r { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-6deg); } }
+@keyframes m-sweat { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(26px); opacity: 0; } }
+@keyframes mascot-squat { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(14px) scale(1.12, .8); } }
+@media (prefers-reduced-motion: reduce) { .mascot-svg.buff *, .mascot-dock.squatting .mascot-body { animation: none !important; } }

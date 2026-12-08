@@ -9,17 +9,20 @@ type Msg = { role: "user" | "assistant"; content: string };
 type Props = { source?: string; page?: string; title?: string; level: "primaire" | "co"; suggestions: string[] };
 
 export default function TutorChat({ source, page, title, level, suggestions }: Props) {
-  // Easter egg : la « Goutte maléfique » (même aide, ton de méchant de dessin animé)
-  const [evil, setEvil] = useState(false);
+  // Easter eggs : « Goutte maléfique » (ton de méchant) ou « Goutte musclée » (ton de coach). Même aide.
+  const [persona, setPersona] = useState<"evil" | "buff" | null>(null);
   useEffect(() => {
     try {
-      setEvil(sessionStorage.getItem("memora_evil") === "1");
+      setPersona(sessionStorage.getItem("memora_evil") === "1" ? "evil" : sessionStorage.getItem("memora_buff") === "1" ? "buff" : null);
     } catch {}
-    const on = (e: Event) => setEvil(!!(e as CustomEvent<boolean>).detail);
-    window.addEventListener("memora:evil", on);
-    return () => window.removeEventListener("memora:evil", on);
+    const on = (e: Event) => setPersona((e as CustomEvent<"evil" | "buff" | null>).detail);
+    window.addEventListener("memora:persona", on);
+    return () => window.removeEventListener("memora:persona", on);
   }, []);
-  const greeting = evil
+  const evil = persona === "evil";
+  const greeting = persona === "buff"
+    ? `Salut champion ! Coach Goutte au rapport ! ${title ? `Aujourd'hui, on s'entraîne sur « ${title} »` : "Aujourd'hui, on entraîne ton cerveau"}. Pose ta question : je ne fais pas l'exercice à ta place, mais je te pousse jusqu'à la ligne d'arrivée !`
+    : evil
     ? `Mwahaha… Te voilà, petit lecteur. Je suis la Goutte maléfique, et je connais tous les secrets ${title ? `de « ${title} »` : "de ta bibliothèque"}. Pose ta question… si tu l'oses. (Mais je ne ferai PAS tes devoirs à ta place, mon plan est bien trop diabolique pour ça.)`
     : title
     ? level === "primaire"
@@ -55,7 +58,7 @@ export default function TutorChat({ source, page, title, level, suggestions }: P
     setInput("");
     const history: Msg[] = [...messages, { role: "user", content: q }];
     setMessages([...history, { role: "assistant", content: "" }]);
-    const res = await run("/api/tuteur", { source, page, level, messages: history, persona: evil ? "mechante" : undefined }, (full) => {
+    const res = await run("/api/tuteur", { source, page, level, messages: history, persona: evil ? "mechante" : persona === "buff" ? "coach" : undefined }, (full) => {
       setMessages([...history, { role: "assistant", content: full }]);
     });
     if (!res.ok) {

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import SideNav from "./SideNav";
 import LiveRefresh from "./LiveRefresh";
 import { sharesForStudent } from "@/lib/shares";
+import { unreadTotal } from "@/lib/messages";
 import type { User } from "@/lib/users";
 
 const NAV: Record<User["role"], { href: string; label: string }[]> = {
@@ -16,8 +17,12 @@ const NAV: Record<User["role"], { href: string; label: string }[]> = {
     { href: "/enseignant/bibliotheque", label: "Bibliothèque" },
     { href: "/enseignant/livres-pdf", label: "Mes livres PDF" },
     { href: "/enseignant/partages", label: "Mes partages" },
+    { href: "/messages", label: "Messages des parents" },
   ],
-  parent: [{ href: "/parent", label: "Suivi de mon enfant" }],
+  parent: [
+    { href: "/parent", label: "Suivi de mon enfant" },
+    { href: "/messages", label: "Contacter l'enseignant·e" },
+  ],
   admin: [
     { href: "/admin", label: "Administration" },
     { href: "/enseignant/creer", label: "Tester la création IA" },
@@ -42,11 +47,18 @@ export default async function Shell({ user, active, children, compact }: { user:
     const unseen = await unseenCount(user);
     if (unseen && active !== "/eleve/devoirs") items = items.map((i) => (i.href === "/eleve/devoirs" ? { ...i, badge: unseen } : i));
   }
+  // Parent et enseignant : messages non lus sur « Messages »
+  const chat = user.role === "parent" || user.role === "enseignant";
+  if (chat && active !== "/messages") {
+    const n = await unreadTotal(user);
+    if (n) items = items.map((i) => (i.href === "/messages" ? { ...i, badge: n } : i));
+  }
   return (
     <div className={compact ? "shell compact" : "shell"}>
       <SideNav items={items} active={active} name={user.name} role={role} />
       <main className="main">{children}</main>
       {user.role === "eleve" && <LiveRefresh url="/api/eleve/nouveautes" />}
+      {chat && active !== "/messages" && <LiveRefresh url="/api/messages/nonlus" every={15_000} />}
     </div>
   );
 }

@@ -1,10 +1,14 @@
 import Shell from "@/components/Shell";
 import { requireUser } from "@/lib/session";
 import { getAccount } from "@/lib/directory";
+import Link from "next/link";
+import { contactsFor, unreadTotal } from "@/lib/messages";
 
 export default async function ParentPage() {
   const user = await requireUser(["parent"]);
   const child = user.childId ? await getAccount(user.childId) : undefined;
+  const [teacher] = await contactsFor(user).catch(() => []);
+  const unread = await unreadTotal(user);
   const subjects = [
     { n: "Français", p: 82 },
     { n: "Sciences", p: 70 },
@@ -16,6 +20,17 @@ export default async function ParentPage() {
         <h1>Suivi de {child?.name.split(" ")[0] ?? "mon enfant"}</h1>
         <p className="muted">{child?.classLabel}</p>
       </div>
+      {teacher && (
+        <section className="card contact-card">
+          <div className="stack" style={{ gap: 2 }}>
+            <strong>Une question pour {teacher.otherName} ?</strong>
+            <span className="small muted">Écrivez-lui directement dans Memora, sans échanger de numéro personnel. Réponse en direct quand elle est connectée.</span>
+          </div>
+          <Link href="/messages" className="btn">
+            💬 Contacter l'enseignant·e{unread ? ` (${unread})` : ""}
+          </Link>
+        </section>
+      )}
       <p className="info">Données d'exemple : le suivi réel sera alimenté par l'activité de l'élève dans la prochaine étape.</p>
       <div className="reader">
         <section className="card stack" style={{ flex: "1 1 340px" }}>

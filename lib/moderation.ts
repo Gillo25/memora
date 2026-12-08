@@ -53,6 +53,18 @@ export function findBadWord(text: string | undefined | null): string | null {
     // « coooonnnaaard » : on compare aussi sans aucune lettre doublée (seulement pour les mots assez longs, pour éviter les faux positifs)
     if (w.length >= 5 && SET_SINGLE.has(squashAll(w))) return w;
   }
+  // Lettres cachées par des symboles (un symbole = une lettre) : « s*lopard », « m#rde » ; ou séparées : « c.o.n.n.a.r.d »
+  const MASK = /[*#_.\-+]/;
+  for (const t of simplify(text).split(/[\s,;:!?'"()«»]+/)) {
+    if (!MASK.test(t) || (t.match(/[a-z]/g) ?? []).length < 2) continue;
+    const stripped = t.replace(/[^a-z]/g, "");
+    if (SET.has(stripped) || (stripped.length >= 5 && SET_SINGLE.has(squashAll(stripped)))) return t;
+    const core = t.replace(/^[^a-z]+|[^a-z]+$/g, ""); // ignore la ponctuation au début et à la fin
+    if (!MASK.test(core)) continue;
+    const re = new RegExp(`^${core.replace(/[^a-z*#_.\-+]/g, "").replace(/[*#_.\-+]/g, "[a-z]")}$`);
+    const hit = WORDS.find((w) => w.length >= 4 && re.test(w));
+    if (hit) return t;
+  }
   const flat = ` ${words(text).join(" ")} `;
   for (const p of PHRASES) if (flat.includes(` ${p} `) || flat.includes(` ${p}`)) return p;
   return null;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { safeText } from "@/lib/moderation";
 import { useState } from "react";
 import type { PdfBook } from "@/lib/pdfbooks";
 
@@ -29,7 +30,7 @@ export default function PdfList({ books, canDelete }: { books: PdfBook[]; canDel
           <span className="grow">
             <strong><a href={`/livre-pdf/${b.id}`}>{b.title}</a></strong>
             <br />
-            <span className="small muted">{b.subject} · {(b.size / 1048576).toFixed(1)} Mo · ajouté le {fmt(b.createdAt)}{b.note ? ` · « ${b.note} »` : ""}</span>
+            <span className="small muted">{b.subject} · {(b.size / 1048576).toFixed(1)} Mo · ajouté le {fmt(b.createdAt)}{b.note ? (safeText(b.note) ? ` · « ${b.note} »` : " · message masqué (mot inapproprié)") : ""}</span>
           </span>
           <span className="badge">→ Classe {b.classLabel}</span>
           {canDelete && (

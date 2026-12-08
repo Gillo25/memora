@@ -5,6 +5,7 @@ import { classesFor, getAccount } from "@/lib/directory";
 import { isSource } from "@/lib/sources";
 import { saveShare, deleteShare, getShare, type Share } from "@/lib/shares";
 import { cleanQuiz } from "@/lib/quiz";
+import { moderationError } from "@/lib/moderation";
 
 async function teacher() {
   const user = readToken((await cookies()).get("memora_session")?.value);
@@ -79,6 +80,17 @@ export async function POST(req: Request) {
     }
     share.book = { source: b.source, page: b.page.slice(0, 200), title: String(b.title ?? title).slice(0, 160), subject: String(b.subject ?? "").slice(0, 60) };
   }
+
+  // Filtre de langage : rien d'insultant ne part vers les élèves
+  const bad = moderationError(
+    share.title,
+    share.note,
+    share.content,
+    share.quiz?.title,
+    share.quiz?.consigne,
+    ...(share.quiz?.questions.flatMap((q) => [q.q, q.explain, ...q.choices]) ?? []),
+  );
+  if (bad) return new Response(bad, { status: 400 });
 
   try {
     await saveShare(share);

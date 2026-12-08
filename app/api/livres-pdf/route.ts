@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { readToken } from "@/lib/session";
 import { classesFor } from "@/lib/directory";
+import { moderationError } from "@/lib/moderation";
 import { PDF_FOLDER, savePdfBook, getPdfBook, deletePdfBook, fileExists } from "@/lib/pdfbooks";
 
 async function teacher() {
@@ -21,6 +22,8 @@ export async function POST(req: Request) {
   const note = typeof body?.note === "string" ? body.note.trim().slice(0, 300) : "";
   const pathname = typeof body?.pathname === "string" ? body.pathname : "";
 
+  const bad = moderationError(title, note);
+  if (bad) return new Response(bad, { status: 400 });
   const c = (await classesFor(user)).find((x) => x.id === body?.classId);
   if (!c) return new Response("Classe non autorisée.", { status: 403 });
   if (!pathname.startsWith(`${PDF_FOLDER}${c.id}/`)) return new Response("Fichier non autorisé.", { status: 403 });

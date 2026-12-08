@@ -3,6 +3,7 @@ import { readToken } from "@/lib/session";
 import { allAccounts, allClasses, freeId, getAccount, getClass, publicUser, saveAccount, saveClass, type Account } from "@/lib/directory";
 import { checkPassword, generatePassword, hashPassword, PASSWORD_RULES } from "@/lib/passwords";
 import type { Role } from "@/lib/users";
+import { findBadWord } from "@/lib/moderation";
 
 const ROLES: Role[] = ["eleve", "enseignant", "parent", "admin"];
 
@@ -68,6 +69,7 @@ export async function POST(req: Request) {
   if (!ROLES.includes(role)) return bad("Rôle inconnu.");
   const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ").slice(0, 80) : "";
   if (name.length < 2) return bad("Indique le prénom et le nom.");
+  if (findBadWord(name)) return bad("Ce nom contient un mot inapproprié.");
   let id = typeof body.id === "string" && body.id.trim() ? body.id.trim().toLowerCase() : await freeId(name);
   if (!/^[a-z0-9][a-z0-9._-]{1,39}$/.test(id)) return bad("Identifiant invalide (lettres minuscules, chiffres, point, tiret).");
   if (await getAccount(id)) return bad(`L'identifiant « ${id} » existe déjà.`);
@@ -95,7 +97,10 @@ export async function PATCH(req: Request) {
   if (!current) return bad("Compte introuvable.", 404);
   const a: Account = { ...current };
 
-  if (typeof body.name === "string" && body.name.trim().length >= 2) a.name = body.name.trim().slice(0, 80);
+  if (typeof body.name === "string" && body.name.trim().length >= 2) {
+    if (findBadWord(body.name)) return bad("Ce nom contient un mot inapproprié.");
+    a.name = body.name.trim().slice(0, 80);
+  }
   if (typeof body.role === "string") {
     if (!ROLES.includes(body.role as Role)) return bad("Rôle inconnu.");
     if (a.id === me.id && body.role !== "admin") return bad("Tu ne peux pas retirer ton propre accès administrateur.");

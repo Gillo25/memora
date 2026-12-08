@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { safeText } from "@/lib/moderation";
 import Shell from "@/components/Shell";
 import { requireUser } from "@/lib/session";
 import Markdown from "@/components/Markdown";
@@ -68,11 +69,11 @@ export default async function DevoirsPage() {
                   <a href={`/lire/${s.book.source}/${encodeURIComponent(s.book.page)}`} className="btn sm">Ouvrir le livre</a>
                 )}
               </div>
-              {s.note && <p className="todo-note">« {s.note} »</p>}
-              {s.kind === "activite" && s.content && (
+              {safeText(s.note) && <p className="todo-note">« {safeText(s.note)} »</p>}
+              {s.kind === "activite" && safeText(s.content) && (
                 <details>
                   <summary style={{ cursor: "pointer", fontWeight: 600, color: "var(--primary)" }}>Voir l'activité</summary>
-                  <div style={{ marginTop: 10 }}><Markdown text={s.content} /></div>
+                  <div style={{ marginTop: 10 }}><Markdown text={s.content ?? ""} /></div>
                 </details>
               )}
             </li>

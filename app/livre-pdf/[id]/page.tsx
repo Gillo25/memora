@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { safeText } from "@/lib/moderation";
 import { notFound } from "next/navigation";
 import Shell from "@/components/Shell";
 import { requireUser } from "@/lib/session";
@@ -26,7 +27,7 @@ export default async function LivrePdfPage({ params }: { params: Promise<{ id: s
         </div>
         <a href={file} target="_blank" rel="noopener" className="btn ghost sm">Ouvrir en plein écran</a>
       </div>
-      {book.note && <p className="todo-note">« {book.note} »</p>}
+      {safeText(book.note) && <p className="todo-note">« {safeText(book.note)} »</p>}
       <iframe className="pdf-frame" src={file} title={`Livre : ${book.title}`} />
     </Shell>
   );

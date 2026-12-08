@@ -1,4 +1,5 @@
 import Shell from "@/components/Shell";
+import { safeText } from "@/lib/moderation";
 import Library from "@/components/Library";
 import LibrarySearch from "@/components/LibrarySearch";
 import { requireUser } from "@/lib/session";
@@ -49,7 +50,7 @@ export default async function ElevePage() {
                 <span className="stack" style={{ gap: 2, minWidth: 0 }}>
                   <strong>{b.title}</strong>
                   <span className="small muted">{b.subject} · {b.teacherName}</span>
-                  {b.note && <span className="small">« {b.note} »</span>}
+                  {safeText(b.note) && <span className="small">« {safeText(b.note)} »</span>}
                 </span>
               </Link>
             ))}

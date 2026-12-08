@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { safeText } from "@/lib/moderation";
 import { notFound } from "next/navigation";
 import Shell from "@/components/Shell";
 import QuizPlayer from "@/components/QuizPlayer";
@@ -28,7 +29,7 @@ export default async function QuizPage({ params }: { params: Promise<{ id: strin
         <span className="kicker">Quiz de {share.teacherName}</span>
         <h1>{q.title}</h1>
         {q.consigne && <p className="muted">{q.consigne}</p>}
-        {share.note && <p className="todo-note">« {share.note} »</p>}
+        {safeText(share.note) && <p className="todo-note">« {safeText(share.note)} »</p>}
       </div>
       <QuizPlayer shareId={share.id} quiz={q} anonymous={!!share.anonymous} done={done} />
     </Shell>

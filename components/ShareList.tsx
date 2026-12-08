@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { safeText } from "@/lib/moderation";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Share } from "@/lib/shares";
@@ -43,7 +44,7 @@ export default function ShareList({ shares, empty }: { shares: Share[]; empty?: 
                 )}
               </strong>
               <br />
-              <span className="small muted">→ {s.targetLabel}{s.kind === "quiz" ? (s.anonymous ? " · quiz anonyme" : " · quiz avec les noms") : ""}{s.note ? ` · « ${s.note} »` : ""}</span>
+              <span className="small muted">→ {s.targetLabel}{s.kind === "quiz" ? (s.anonymous ? " · quiz anonyme" : " · quiz avec les noms") : ""}{s.note ? (safeText(s.note) ? ` · « ${s.note} »` : " · message masqué aux élèves (mot inapproprié)") : ""}</span>
               {s.kind === "quiz" && !later && (
                 <>
                   <br />

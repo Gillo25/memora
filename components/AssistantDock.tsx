@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import UltimateShow from "./UltimateShow";
+import ThemeScene, { type SceneKind } from "./ThemeScenes";
 import Mascot, { type DragonPose, type MascotMood } from "./Mascot";
 
 const TIPS = [
@@ -166,6 +167,17 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
     // Une transformation de la goutte éteint le mode rétro
     if (evil || buff || dragon || hero || astral) window.dispatchEvent(new Event("memora:retro-off"));
   }, [evil, buff, dragon, hero, old, robot, santa, samurai, astral]);
+
+  // Décor de fond du site selon la forme de la goutte
+  const skin: SceneKind | null = astral ? "astral" : evil ? "evil" : buff ? "buff" : dragon ? "dragon" : hero ? "hero" : null;
+  useEffect(() => {
+    const html = document.documentElement;
+    for (const k of ["hero", "evil", "buff", "dragon", "astral"]) html.classList.toggle(`skin-${k}`, skin === k);
+    html.classList.toggle("has-scene", !!skin);
+    return () => {
+      html.classList.remove("has-scene", "skin-hero", "skin-evil", "skin-buff", "skin-dragon", "skin-astral");
+    };
+  }, [skin]);
 
   // Une autre transformation remplace la forme astrale
   useEffect(() => {
@@ -753,6 +765,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
           {show.phase === "impact" && <span className="dragon-shout">HAAA !</span>}
         </div>
       )}
+      {skin && <ThemeScene key={skin} kind={skin} />}
       {ultimate && <UltimateShow onDone={endUltimate} />}
       {team && (
         <div className={`team-stage ${team.phase}`} aria-hidden="true">

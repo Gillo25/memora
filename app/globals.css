@@ -1097,3 +1097,77 @@ html.japan .brand span:not(.japan-split *) { color: #c8102e; }
 .mascot-dock.astral .mascot-tip { background: linear-gradient(135deg, #1e1b4b, #312e81); color: #fde68a; border-color: #67e8f9; box-shadow: 0 0 16px rgba(103, 232, 249, .45); }
 .mascot-dock.astral .mascot-tip::after { background: #252163; border-color: #67e8f9; }
 @media (prefers-reduced-motion: reduce) { .mascot-svg.astral * { animation: none !important; } }
+
+/* ================= Décors de fond des easter eggs (ThemeScenes) ================= */
+.scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; animation: scene-in .6s ease both; }
+@keyframes scene-in { from { opacity: 0; } }
+.scene-svg { display: block; position: absolute; inset: 0; }
+.scene-items { position: absolute; inset: 0; }
+html:is(.has-scene, .retro) body, html:is(.has-scene, .retro) :is(.home, .shell, .main) { background: transparent; }
+/* Thèmes clairs : cartes bien lisibles sur le décor */
+html:is(.skin-hero, .skin-buff, .skin-dragon, .retro) :is(.card, .home-band, .cal-day:not(.empty), .todo-item, .chat-thread, .stats > div) { background: rgba(255, 255, 255, .93); border-top: 3px solid var(--sk); }
+html:is(.skin-hero, .skin-buff, .skin-dragon, .retro) .side { background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-right: 3px solid var(--sk); }
+/* Voile clair en haut : le titre et l'intro restent lisibles sur le décor */
+html:is(.skin-hero, .skin-buff, .skin-dragon, .retro) .scene::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .78) 0, rgba(255, 255, 255, .55) 26%, rgba(255, 255, 255, .12) 50%, transparent 70%); }
+html:is(.skin-hero, .skin-buff, .skin-dragon) .btn:not(.ghost) { background: var(--sk); border-color: var(--sk); color: #fff; }
+html:is(.skin-hero, .skin-buff, .skin-dragon) .pill[aria-pressed="true"] { background: var(--sk); border-color: var(--sk); color: #fff; }
+html:is(.skin-hero, .skin-buff, .skin-dragon) .pill { background: rgba(255, 255, 255, .92); }
+html.skin-hero { --sk: #7c3aed; --primary: #7c3aed; --primary-dark: #5b21b6; --tint: #f3e8ff; --tint-hover: #e9d5ff; --tint-border: #d8b4fe; background: #e9d5ff; }
+html.skin-buff { --sk: #ea580c; --primary: #ea580c; --primary-dark: #c2410c; --tint: #ffedd5; --tint-hover: #fed7aa; --tint-border: #fdba74; background: #fdf2e9; }
+html.skin-dragon { --sk: #1d4ed8; --primary: #1d4ed8; --primary-dark: #1e3a8a; --tint: #dbeafe; --tint-hover: #bfdbfe; --tint-border: #93c5fd; background: #f8f1e2; }
+html.retro { --sk: #57534e; background: #efe6d4; }
+/* Thèmes sombres : maléfique et astral */
+html:is(.skin-evil, .skin-astral) { --ink: #f5f3ff; --body: #d4cfee; --muted: #a8a2c9; --line: rgba(255, 255, 255, .16); --surface: #1a1033; --input-border: rgba(255, 255, 255, .25); --pill-border: rgba(255, 255, 255, .22); color-scheme: dark; }
+html.skin-evil { --sk: #ef4444; --primary: #f43f5e; --primary-dark: #fda4af; --tint: rgba(244, 63, 94, .16); --tint-hover: rgba(244, 63, 94, .26); --tint-border: rgba(244, 63, 94, .5); background: #0a0014; }
+html.skin-astral { --sk: #67e8f9; --primary: #38bdf8; --primary-dark: #bae6fd; --tint: rgba(56, 189, 248, .14); --tint-hover: rgba(56, 189, 248, .24); --tint-border: rgba(56, 189, 248, .5); background: #020617; }
+html:is(.skin-evil, .skin-astral) body { color: var(--ink); }
+html:is(.skin-evil, .skin-astral) :is(.card, .side, .home-band, .cal-day:not(.empty), .todo-item, .chat-thread, .chat-list, .stats > div, .soft) {
+  background: rgba(16, 10, 36, .82) !important; color: var(--ink); border-color: rgba(255, 255, 255, .14) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html:is(.skin-evil, .skin-astral) :is(.card, .home-band, .todo-item) { border-top: 3px solid var(--sk) !important; }
+html.skin-evil :is(.card, .side) { box-shadow: 0 0 24px rgba(168, 85, 247, .18); }
+html.skin-astral :is(.card, .side) { box-shadow: 0 0 24px rgba(56, 189, 248, .15); }
+html:is(.skin-evil, .skin-astral) :is(h1, h2, h3) { color: #fff; }
+html.skin-evil :is(h1, .home-h1) { text-shadow: 0 0 18px rgba(239, 68, 68, .6); }
+html.skin-astral :is(h1, .home-h1) { text-shadow: 0 0 18px rgba(103, 232, 249, .55); }
+html:is(.skin-evil, .skin-astral) :is(input, textarea, select) { background: rgba(5, 3, 15, .7) !important; color: var(--ink) !important; }
+html:is(.skin-evil, .skin-astral) .pill { background: rgba(16, 10, 36, .75); color: var(--body); }
+html:is(.skin-evil, .skin-astral) .pill[aria-pressed="true"], html:is(.skin-evil, .skin-astral) .btn:not(.ghost) { background: var(--primary); border-color: var(--primary); color: #fff; }
+html:is(.skin-evil, .skin-astral) .side nav a.active { background: var(--tint); color: #fff; }
+html:is(.skin-evil, .skin-astral) a { color: var(--primary-dark); }
+/* Super Goutte */
+.hs-bubble { transform-box: fill-box; transform-origin: center; animation: hs-pop 2.6s ease-in-out infinite; }
+@keyframes hs-pop { 0%, 100% { scale: 1; } 8% { scale: 1.12; } 16% { scale: .97; } 24% { scale: 1; } }
+.hs-beams { animation: hs-beams 5s ease-in-out infinite alternate; transform-origin: 1240px 240px; }
+@keyframes hs-beams { from { opacity: .7; } to { opacity: 1; } }
+.hs-stars i { position: absolute; font-style: normal; font-size: 22px; color: #facc15; text-shadow: 0 0 8px #fde68a, 0 2px 0 #a16207; animation: ult-twinkle 2.6s ease-in-out infinite; }
+/* Maléfique */
+.ev-window { animation: ev-window 3.4s steps(1) infinite; }
+@keyframes ev-window { 0%, 100% { opacity: 1; } 47% { opacity: .2; } 52% { opacity: 1; } 80% { opacity: .5; } }
+.ev-fog { animation: ev-fog 7s ease-in-out infinite alternate; }
+@keyframes ev-fog { to { transform: translateX(-60px); opacity: .7; } }
+.ev-bats svg { position: absolute; left: -80px; animation: ev-fly linear infinite; }
+@keyframes ev-fly { from { transform: translate(0, 0); } 25% { transform: translate(28vw, 4vh); } 50% { transform: translate(55vw, -3vh); } 75% { transform: translate(82vw, 5vh); } to { transform: translate(112vw, 0); } }
+.ev-bat { transform-box: fill-box; transform-origin: center; animation: ev-flap .22s ease-in-out infinite alternate; }
+@keyframes ev-flap { to { transform: scaleY(.35); } }
+.ev-web { position: absolute; top: 0; right: 0; transform: scaleX(-1); }
+.ev-flash { position: absolute; inset: 0; background: #ede9fe; opacity: 0; animation: ev-flash 9s linear infinite; }
+@keyframes ev-flash { 0%, 61%, 63.5%, 65%, 100% { opacity: 0; } 62% { opacity: .35; } 64% { opacity: .5; } }
+/* Musclée */
+.bf-hand { transform-box: fill-box; transform-origin: 50% 88%; animation: ult-lines-spin 6s linear infinite; }
+/* Dragon */
+.dg-dragon { animation: dg-float 5s ease-in-out infinite alternate; }
+@keyframes dg-float { to { transform: translate(-30px, -18px); } }
+.dg-whisker { animation: dg-whisker 1.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 0 50%; }
+@keyframes dg-whisker { to { transform: rotate(-8deg); } }
+.dg-lantern { position: absolute; top: 0; transform-origin: 50% 0; animation: dg-swing 3.2s ease-in-out infinite alternate; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 0 12px rgba(251, 191, 36, .45)); }
+.dg-lantern::before { content: ""; width: 2px; height: var(--len); background: #1f2937; }
+@keyframes dg-swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+/* Astrale */
+.as-tw { animation: ult-twinkle 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.as-shooting i { position: absolute; width: 160px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0)); opacity: 0; transform: rotate(-25deg); animation: as-shoot 8s ease-out infinite; }
+@keyframes as-shoot { 0% { opacity: 0; transform: rotate(-25deg) translateX(0); } 2% { opacity: 1; } 10% { opacity: 0; transform: rotate(-25deg) translateX(-420px); } 100% { opacity: 0; transform: rotate(-25deg) translateX(-420px); } }
+/* Rétro */
+.rt-pendulum { transform-box: fill-box; transform-origin: 50% 0; animation: rt-swing 1.2s ease-in-out infinite alternate; }
+@keyframes rt-swing { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } }

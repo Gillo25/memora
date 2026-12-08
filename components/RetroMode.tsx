@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Mascot from "./Mascot";
+import ThemeScene from "./ThemeScenes";
 
 type Mode = "retro" | "futur" | "noel" | "japan" | null;
 // Mot à taper → mode
@@ -133,9 +134,12 @@ export default function RetroMode() {
   function renderMode() {
   if (mode === "retro") {
     return (
-      <div className={boot ? "retro-tv boot" : "retro-tv"} aria-hidden="true">
-        <span className="retro-noise" />
-      </div>
+      <>
+        <ThemeScene kind="retro" />
+        <div className={boot ? "retro-tv boot" : "retro-tv"} aria-hidden="true">
+          <span className="retro-noise" />
+        </div>
+      </>
     );
   }
   if (mode === "futur") {

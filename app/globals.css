@@ -605,3 +605,33 @@ input[type="datetime-local"], input[type="date"] { font: inherit; font-size: 16p
   .cal-dot { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
   .cal-num { width: 26px; height: 26px; font-size: 13px; }
 }
+
+/* Easter egg : la Goutte maléfique (→ ← → ← ↓ ↓ ↑ ↑) */
+.mascot-svg.evil { filter: drop-shadow(0 0 10px rgba(168, 85, 247, .75)) drop-shadow(0 6px 10px rgba(190, 18, 60, .45)); }
+.mascot-svg.evil .m-evil-pupil { animation: m-evil-glow 1.6s ease-in-out infinite alternate; }
+.mascot-svg.evil .m-horns { transform-box: fill-box; transform-origin: 50% 100%; }
+.mascot-dock.evil .mascot-shadow { background: rgba(88, 28, 135, .35); }
+.mascot-dock.evil .mascot-tip { background: #1a0012; color: #fecdd3; border-color: #7e22ce; }
+.mascot-dock.evil .mascot-tip::after { background: #1a0012; border-color: #7e22ce; }
+.mascot-dock.morphing .fab.mascot { animation: evil-morph 1.2s ease-in-out; }
+.evil-burst { position: absolute; right: 38px; bottom: 44px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, rgba(255,45,85,.9), rgba(126,34,206,.6) 45%, transparent 70%); animation: evil-burst 1.1s ease-out forwards; pointer-events: none; }
+aside.assistant.evil { background: linear-gradient(180deg, #1a0012 0, #2a0a2e 120px, #fff 121px); }
+aside.assistant.evil .sheet-head strong { color: #fecdd3; }
+aside.assistant.evil .sheet-head .btn.ghost { background: transparent; color: #fecdd3; border-color: #7e22ce; }
+aside.assistant.evil .msg.assistant { background: #fdf2f8; border-left: 3px solid #a21caf; }
+aside.assistant.evil .msg.user { background: #f3e8ff; }
+aside.assistant.evil .pill:hover { background: #fdf2f8; border-color: #e9d5ff; }
+aside.assistant.evil .btn:not(.ghost) { background: #7e22ce; border-color: #7e22ce; }
+aside.assistant.evil .btn:not(.ghost):hover { background: #581c87; border-color: #581c87; }
+@keyframes m-evil-glow { from { fill: #ff2d55; } to { fill: #ff8fa3; } }
+@keyframes evil-morph {
+  0% { transform: none; }
+  15% { transform: translateX(-6px) rotate(-6deg); }
+  30% { transform: translateX(6px) rotate(6deg); }
+  45% { transform: translateX(-6px) rotate(-4deg) scale(1.1); filter: brightness(2.2) saturate(0); }
+  60% { transform: scale(1.25); filter: brightness(.4); }
+  80% { transform: scale(.95); }
+  100% { transform: none; }
+}
+@keyframes evil-burst { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(26); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mascot-dock.morphing .fab.mascot, .evil-burst, .mascot-svg.evil .m-evil-pupil { animation: none !important; } }

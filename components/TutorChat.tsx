@@ -9,7 +9,19 @@ type Msg = { role: "user" | "assistant"; content: string };
 type Props = { source?: string; page?: string; title?: string; level: "primaire" | "co"; suggestions: string[] };
 
 export default function TutorChat({ source, page, title, level, suggestions }: Props) {
-  const greeting = title
+  // Easter egg : la « Goutte maléfique » (même aide, ton de méchant de dessin animé)
+  const [evil, setEvil] = useState(false);
+  useEffect(() => {
+    try {
+      setEvil(sessionStorage.getItem("memora_evil") === "1");
+    } catch {}
+    const on = (e: Event) => setEvil(!!(e as CustomEvent<boolean>).detail);
+    window.addEventListener("memora:evil", on);
+    return () => window.removeEventListener("memora:evil", on);
+  }, []);
+  const greeting = evil
+    ? `Mwahaha… Te voilà, petit lecteur. Je suis la Goutte maléfique, et je connais tous les secrets ${title ? `de « ${title} »` : "de ta bibliothèque"}. Pose ta question… si tu l'oses. (Mais je ne ferai PAS tes devoirs à ta place, mon plan est bien trop diabolique pour ça.)`
+    : title
     ? level === "primaire"
       ? `Bonjour ! Je suis ton assistant. Pose-moi une question sur « ${title} ». Je ne fais pas tes devoirs, mais je t'aide à trouver tout seul.`
       : `Salut ! Je suis ton assistant de lecture pour « ${title} ». Je t'explique, je te pose des questions et je t'indique où relire, mais je ne donne pas les réponses toutes faites.`
@@ -43,7 +55,7 @@ export default function TutorChat({ source, page, title, level, suggestions }: P
     setInput("");
     const history: Msg[] = [...messages, { role: "user", content: q }];
     setMessages([...history, { role: "assistant", content: "" }]);
-    const res = await run("/api/tuteur", { source, page, level, messages: history }, (full) => {
+    const res = await run("/api/tuteur", { source, page, level, messages: history, persona: evil ? "mechante" : undefined }, (full) => {
       setMessages([...history, { role: "assistant", content: full }]);
     });
     if (!res.ok) {

@@ -9,7 +9,11 @@ import { useEffect, useId, useRef, useState } from "react";
  */
 export type MascotMood = "idle" | "happy" | "talk" | "think" | "sleep" | "surprise" | "oops";
 
-export default function Mascot({ mood = "idle", size = 96, follow = true, hero = false }: { mood?: MascotMood; size?: number; follow?: boolean; hero?: boolean }) {
+// Couleurs : goutte normale (bleue) ou « Goutte maléfique » (rouge, noir, violet)
+const BLUE = { b0: "#8be6ff", b1: "#2fb4ff", b2: "#0a6cf0", l0: "#9eeaff", l1: "#1c95f5", cheek: "#7fd6ff", mouth: "#0b4fae", eyeLine: "#3d9cff", shine: "#cfeeff" };
+const EVIL = { b0: "#ff6b81", b1: "#c0123c", b2: "#2a0a2e", l0: "#a855f7", l1: "#3b0764", cheek: "#a21caf", mouth: "#1a0012", eyeLine: "#ff2d55", shine: "#ff8fa3" };
+
+export default function Mascot({ mood = "idle", size = 96, follow = true, hero = false, evil = false }: { mood?: MascotMood; size?: number; follow?: boolean; hero?: boolean; evil?: boolean }) {
   const id = useId().replace(/:/g, "");
   const root = useRef<SVGSVGElement>(null);
   const eyes = useRef<SVGGElement>(null);
@@ -80,18 +84,20 @@ export default function Mascot({ mood = "idle", size = 96, follow = true, hero =
 
   const closed = blink && (mood === "idle" || mood === "talk" || mood === "surprise" || mood === "oops");
   const g = (n: string) => `m${id}${n}`;
+  const C = evil ? EVIL : BLUE;
+  if (evil) hero = false;
 
   return (
-    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
+    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
       <defs>
         <radialGradient id={g("b")} cx="38%" cy="30%" r="75%">
-          <stop offset="0" stopColor="#8be6ff" />
-          <stop offset="0.45" stopColor="#2fb4ff" />
-          <stop offset="1" stopColor="#0a6cf0" />
+          <stop offset="0" stopColor={C.b0} />
+          <stop offset="0.45" stopColor={C.b1} />
+          <stop offset="1" stopColor={C.b2} />
         </radialGradient>
         <radialGradient id={g("l")} cx="40%" cy="30%" r="80%">
-          <stop offset="0" stopColor="#9eeaff" />
-          <stop offset="1" stopColor="#1c95f5" />
+          <stop offset="0" stopColor={C.l0} />
+          <stop offset="1" stopColor={C.l1} />
         </radialGradient>
       </defs>
 
@@ -113,41 +119,57 @@ export default function Mascot({ mood = "idle", size = 96, follow = true, hero =
           <ellipse cx="169" cy="141" rx="3" ry="6" transform="rotate(-30 169 141)" fill="#fff" opacity=".7" />
         </g>
 
+        {evil && (
+          <g className="m-horns">
+            <path d="M66 84 C58 66 56 50 62 36 C70 50 80 62 88 70 Z" fill="#3b0764" stroke="#a855f7" strokeWidth="3" strokeLinejoin="round" />
+            <path d="M112 66 C118 52 126 42 138 38 C136 52 134 64 128 76 Z" fill="#3b0764" stroke="#a855f7" strokeWidth="3" strokeLinejoin="round" />
+          </g>
+        )}
         <g className="m-body">
           <path
             fill={`url(#${g("b")})`}
             d="M100 56 C124 52 138 40 138 24 C138 14 146 10 152 16 C160 26 158 50 144 70 C162 88 170 110 170 136 C170 176 140 200 100 200 C60 200 30 176 30 136 C30 92 62 60 100 56 Z"
           />
-          <ellipse cx="149" cy="22" rx="4" ry="7" transform="rotate(20 149 22)" fill="#fff" opacity=".85" />
-          <ellipse cx="150" cy="96" rx="12" ry="6" transform="rotate(30 150 96)" fill="#fff" opacity=".7" />
-          <ellipse cx="56" cy="108" rx="4" ry="12" transform="rotate(20 56 108)" fill="#fff" opacity=".45" />
+          <ellipse cx="149" cy="22" rx="4" ry="7" transform="rotate(20 149 22)" fill="#fff" opacity={evil ? 0.5 : 0.85} />
+          <ellipse cx="150" cy="96" rx="12" ry="6" transform="rotate(30 150 96)" fill="#fff" opacity={evil ? 0.35 : 0.7} />
+          <ellipse cx="56" cy="108" rx="4" ry="12" transform="rotate(20 56 108)" fill="#fff" opacity={evil ? 0.25 : 0.45} />
 
           <g ref={face}>
             {hero && (
               <path d="M56 116 C70 108 90 110 100 116 C110 110 130 108 144 116 C146 128 140 142 124 144 C112 145 104 138 100 132 C96 138 88 145 76 144 C60 142 54 128 56 116 Z" fill="#6d28d9" />
             )}
             {hero && <path d="M100 168 l4.4 8.9 9.8 1.4 -7.1 6.9 1.7 9.8 -8.8 -4.6 -8.8 4.6 1.7 -9.8 -7.1 -6.9 9.8 -1.4 Z" fill="#facc15" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />}
-            <ellipse className="m-cheek" cx="62" cy="150" rx="14" ry="10" fill="#7fd6ff" opacity=".55" />
-            <ellipse className="m-cheek" cx="138" cy="150" rx="14" ry="10" fill="#7fd6ff" opacity=".55" />
+            <ellipse className="m-cheek" cx="62" cy="150" rx="14" ry="10" fill={C.cheek} opacity=".55" />
+            <ellipse className="m-cheek" cx="138" cy="150" rx="14" ry="10" fill={C.cheek} opacity=".55" />
             <g className="m-mouth">
-              {mood === "talk" ? (
-                <ellipse className="m-talk" cx="100" cy="158" rx="8" ry="6" fill="#0b4fae" stroke="#fff" strokeWidth="3" />
+              {evil && mood !== "talk" && mood !== "sleep" && mood !== "surprise" ? (
+                // Sourire en coin avec deux petits crocs
+                <g>
+                  <path d="M80 150 Q100 172 122 148 Q102 160 80 150 Z" fill={C.mouth} stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
+                  <path d="M90 156 l3 7 l3 -6 Z M106 156 l3 6 l3 -7 Z" fill="#fff" />
+                </g>
+              ) : mood === "talk" ? (
+                <ellipse className="m-talk" cx="100" cy="158" rx="8" ry="6" fill={C.mouth} stroke="#fff" strokeWidth="3" />
               ) : mood === "surprise" ? (
-                <ellipse cx="100" cy="160" rx="6" ry="8" fill="#0b4fae" stroke="#fff" strokeWidth="3" />
+                <ellipse cx="100" cy="160" rx="6" ry="8" fill={C.mouth} stroke="#fff" strokeWidth="3" />
               ) : mood === "sleep" ? (
-                <ellipse cx="100" cy="160" rx="4" ry="3" fill="#0b4fae" stroke="#fff" strokeWidth="2" />
+                <ellipse cx="100" cy="160" rx="4" ry="3" fill={C.mouth} stroke="#fff" strokeWidth="2" />
               ) : mood === "think" ? (
                 <path d="M92 160 Q100 156 108 160" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
               ) : mood === "oops" ? (
                 <path d="M90 162 Q100 154 110 162" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
               ) : mood === "happy" ? (
-                <path d="M86 152 Q100 172 114 152 Z" fill="#0b4fae" stroke="#fff" strokeWidth="3.5" strokeLinejoin="round" />
+                <path d="M86 152 Q100 172 114 152 Z" fill={C.mouth} stroke="#fff" strokeWidth="3.5" strokeLinejoin="round" />
               ) : (
                 <path d="M90 156 Q100 165 110 156" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
               )}
             </g>
           </g>
 
+          {evil && mood !== "sleep" && (
+            // Sourcils froncés : regard de méchant
+            <path className="m-brows" d="M62 106 L92 118 M138 106 L108 118" stroke="#1a0012" strokeWidth="7" strokeLinecap="round" />
+          )}
           <g ref={eyes}>
             {mood === "happy" ? (
               <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round">
@@ -161,12 +183,14 @@ export default function Mascot({ mood = "idle", size = 96, follow = true, hero =
               </g>
             ) : (
               <g className={closed ? "m-eyes blink" : "m-eyes"}>
-                <ellipse className="m-eye" cx="80" cy="128" rx={mood === "surprise" ? 13 : 11} ry={mood === "surprise" ? 17 : 15} fill="#fff" stroke="#3d9cff" strokeWidth="2" />
-                <ellipse className="m-eye" cx="120" cy="128" rx={mood === "surprise" ? 13 : 11} ry={mood === "surprise" ? 17 : 15} fill="#fff" stroke="#3d9cff" strokeWidth="2" />
-                <circle cx="84" cy="121" r="3" fill="#cfeeff" />
-                <circle cx="124" cy="121" r="3" fill="#cfeeff" />
-                {mood === "think" && <path d="M70 108 L90 108 M110 104 Q120 96 132 102" fill="none" stroke="#0b4fae" strokeWidth="4" strokeLinecap="round" opacity=".7" />}
-                {mood === "oops" && <path d="M68 110 L90 106 M110 106 L132 110" stroke="#0b4fae" strokeWidth="4" strokeLinecap="round" opacity=".7" />}
+                <ellipse className="m-eye" cx="80" cy="128" rx={mood === "surprise" ? 13 : 11} ry={mood === "surprise" ? 17 : evil ? 12 : 15} fill={evil ? "#1a0012" : "#fff"} stroke={C.eyeLine} strokeWidth={evil ? 3 : 2} />
+                <ellipse className="m-eye" cx="120" cy="128" rx={mood === "surprise" ? 13 : 11} ry={mood === "surprise" ? 17 : evil ? 12 : 15} fill={evil ? "#1a0012" : "#fff"} stroke={C.eyeLine} strokeWidth={evil ? 3 : 2} />
+                {evil && <circle cx="80" cy="130" r="4.5" fill="#ff2d55" className="m-evil-pupil" />}
+                {evil && <circle cx="120" cy="130" r="4.5" fill="#ff2d55" className="m-evil-pupil" />}
+                <circle cx="84" cy="121" r="3" fill={C.shine} />
+                <circle cx="124" cy="121" r="3" fill={C.shine} />
+                {mood === "think" && !evil && <path d="M70 108 L90 108 M110 104 Q120 96 132 102" fill="none" stroke="#0b4fae" strokeWidth="4" strokeLinecap="round" opacity=".7" />}
+                {mood === "oops" && !evil && <path d="M68 110 L90 106 M110 106 L132 110" stroke="#0b4fae" strokeWidth="4" strokeLinecap="round" opacity=".7" />}
               </g>
             )}
           </g>

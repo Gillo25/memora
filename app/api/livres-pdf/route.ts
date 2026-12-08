@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readToken } from "@/lib/session";
 import { classesFor } from "@/lib/directory";
 import { moderationError } from "@/lib/moderation";
-import { PDF_FOLDER, savePdfBook, getPdfBook, deletePdfBook, fileExists } from "@/lib/pdfbooks";
+import { savePdfBook, getPdfBook, deletePdfBook, commitParts, PDF_MAX_BYTES, PDF_PART_BYTES } from "@/lib/pdfbooks";
 
 async function teacher() {
   const user = readToken((await cookies()).get("memora_session")?.value);
@@ -20,15 +20,19 @@ export async function POST(req: Request) {
   if (!title) return new Response("Il manque un titre.", { status: 400 });
   const subject = typeof body?.subject === "string" ? body.subject.slice(0, 40) : "Autre";
   const note = typeof body?.note === "string" ? body.note.trim().slice(0, 300) : "";
-  const pathname = typeof body?.pathname === "string" ? body.pathname : "";
+  const file = typeof body?.file === "string" && /^[0-9a-f-]{36}$/i.test(body.file) ? body.file : "";
+  const parts = Number(body?.parts);
+  if (!file || !Number.isInteger(parts) || parts < 1 || parts > Math.ceil(PDF_MAX_BYTES / PDF_PART_BYTES)) {
+    return new Response("Envoi invalide.", { status: 400 });
+  }
 
   const bad = moderationError(title, note);
   if (bad) return new Response(bad, { status: 400 });
   const c = (await classesFor(user)).find((x) => x.id === body?.classId);
   if (!c) return new Response("Classe non autorisée.", { status: 403 });
-  if (!pathname.startsWith(`${PDF_FOLDER}${c.id}/`)) return new Response("Fichier non autorisé.", { status: 403 });
-  const file = await fileExists(pathname);
-  if (!file) return new Response("Le fichier n'a pas été trouvé. Réessayez l'envoi.", { status: 400 });
+  const fileId = `${user.id}.${file}`;
+  const size = await commitParts(fileId, parts);
+  if (!size) return new Response("Le fichier n'a pas été reçu en entier. Réessayez l'envoi.", { status: 400 });
 
   const book = {
     id: randomUUID(),
@@ -39,8 +43,9 @@ export async function POST(req: Request) {
     classLabel: c.label,
     teacherId: user.id,
     teacherName: user.name,
-    pathname,
-    size: file.size,
+    fileId,
+    parts,
+    size,
     createdAt: new Date().toISOString(),
   };
   await savePdfBook(book);

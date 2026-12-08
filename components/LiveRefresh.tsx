@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 /** Vérifie toutes les 10 s s'il y a du nouveau ; si oui, met la page à jour sans la recharger. */
-export default function LiveRefresh({ url, every = 10_000 }: { url: string; every?: number }) {
+export default function LiveRefresh({ url, every = 20_000 }: { url: string; every?: number }) {
   const router = useRouter();
   const last = useRef<string | null>(null);
   useEffect(() => {

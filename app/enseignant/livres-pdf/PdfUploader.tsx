@@ -2,10 +2,10 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { upload } from "@vercel/blob/client";
 
 const SUBJECTS = ["Français", "Mathématiques", "Sciences", "Histoire", "Géographie", "Arts et musique", "Allemand", "Anglais", "Autre"];
-const MAX_MB = 100;
+const MAX_MB = 20;
+const PART = 3 * 1024 * 1024; // morceaux de 3 Mo
 
 type ClassOption = { id: string; label: string; students: number };
 
@@ -39,18 +39,19 @@ export default function PdfUploader({ classes, enabled }: { classes: ClassOption
     setDone("");
     setProgress(0);
     try {
-      const safe = file.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9.]+/g, "-").replace(/-+/g, "-").slice(-80) || "livre.pdf";
-      const blob = await upload(`livres-pdf/fichiers/${classId}/${safe.toLowerCase().endsWith(".pdf") ? safe : `${safe}.pdf`}`, file, {
-        access: "private",
-        handleUploadUrl: "/api/livres-pdf/upload",
-        contentType: "application/pdf",
-        multipart: file.size > 8 * 1024 * 1024,
-        onUploadProgress: ({ percentage }) => setProgress(Math.round(percentage)),
-      });
+      // Envoi en morceaux de 3 Mo (une requête Vercel est limitée à 4,5 Mo).
+      const fileId = crypto.randomUUID();
+      const parts = Math.ceil(file.size / PART);
+      for (let n = 0; n < parts; n++) {
+        const chunk = file.slice(n * PART, (n + 1) * PART);
+        const r = await fetch(`/api/livres-pdf/upload?file=${fileId}&part=${n}`, { method: "POST", body: chunk });
+        if (!r.ok) throw new Error((await r.text()) || "L'envoi a échoué.");
+        setProgress(Math.round(((n + 1) / parts) * 100));
+      }
       const res = await fetch("/api/livres-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, subject, classId, note, pathname: blob.pathname }),
+        body: JSON.stringify({ title, subject, classId, note, file: fileId, parts }),
       });
       if (!res.ok) throw new Error(await res.text());
       const label = classes.find((c) => c.id === classId)?.label ?? "";

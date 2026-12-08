@@ -1,36 +1,26 @@
 import { cookies } from "next/headers";
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { readToken } from "@/lib/session";
-import { classesFor } from "@/lib/directory";
-import { PDF_FOLDER, PDF_MAX_BYTES, persistent } from "@/lib/pdfbooks";
+import { PDF_MAX_BYTES, PDF_PART_BYTES, savePart } from "@/lib/pdfbooks";
+
+const UUID = /^[0-9a-f-]{36}$/i;
 
 /**
- * Donne au navigateur de l'enseignant l'autorisation d'envoyer un PDF directement dans le stockage privé
- * (les gros fichiers scannés ne passent pas par notre serveur).
- * Le fichier doit aller dans le dossier d'une de ses classes.
+ * Reçoit un morceau (3 Mo max) d'un PDF envoyé par un enseignant.
+ * Le fichier est rattaché à l'enseignant : personne d'autre ne peut le valider.
  */
 export async function POST(req: Request) {
-  if (!persistent) return Response.json({ error: "Le stockage n'est pas activé." }, { status: 503 });
-  const body = (await req.json()) as HandleUploadBody;
-  try {
-    const result = await handleUpload({
-      body,
-      request: req,
-      onBeforeGenerateToken: async (pathname) => {
-        const user = readToken((await cookies()).get("memora_session")?.value);
-        if (!user || (user.role !== "enseignant" && user.role !== "admin")) throw new Error("Réservé aux enseignants.");
-        const classes = await classesFor(user);
-        const ok = classes.some((c) => pathname.startsWith(`${PDF_FOLDER}${c.id}/`)) && pathname.toLowerCase().endsWith(".pdf");
-        if (!ok) throw new Error("Classe non autorisée.");
-        return {
-          allowedContentTypes: ["application/pdf"],
-          maximumSizeInBytes: PDF_MAX_BYTES,
-          addRandomSuffix: true,
-        };
-      },
-    });
-    return Response.json(result);
-  } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Envoi refusé." }, { status: 400 });
+  const user = readToken((await cookies()).get("memora_session")?.value);
+  if (!user || (user.role !== "enseignant" && user.role !== "admin")) return new Response("Réservé aux enseignants.", { status: 403 });
+  const q = new URL(req.url).searchParams;
+  const file = q.get("file") ?? "";
+  const part = Number(q.get("part"));
+  if (!UUID.test(file) || !Number.isInteger(part) || part < 0 || part >= Math.ceil(PDF_MAX_BYTES / PDF_PART_BYTES)) {
+    return new Response("Envoi invalide.", { status: 400 });
   }
+  const bytes = new Uint8Array(await req.arrayBuffer());
+  if (!bytes.length || bytes.length > PDF_PART_BYTES) return new Response("Morceau trop gros.", { status: 413 });
+  // Le premier morceau doit bien être un PDF (signature « %PDF »).
+  if (part === 0 && String.fromCharCode(...bytes.slice(0, 4)) !== "%PDF") return new Response("Ce fichier n'est pas un PDF.", { status: 400 });
+  await savePart(`${user.id}.${file}`, part, bytes);
+  return new Response(null, { status: 204 });
 }

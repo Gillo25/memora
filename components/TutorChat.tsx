@@ -6,18 +6,16 @@ import { useStream } from "./useStream";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-const SUGGESTIONS = [
-  "Explique-moi un mot difficile du texte",
-  "Pose-moi 3 questions pour vérifier si j'ai compris",
-  "Fais-moi un petit exercice sur ce texte",
-  "Aide-moi à résumer ce passage (sans le faire à ma place)",
-];
+type Props = { source?: string; page?: string; title?: string; level: "primaire" | "co"; suggestions: string[] };
 
-export default function TutorChat({ source, page, title, level }: { source?: string; page?: string; title?: string; level: "primaire" | "co" }) {
-  const greeting =
-    level === "primaire"
-      ? `Bonjour ! Je suis ton assistant. Pose-moi une question sur « ${title ?? "ta lecture"} ». Je ne fais pas tes devoirs, mais je t'aide à trouver tout seul.`
-      : `Salut ! Je suis ton assistant de lecture pour « ${title ?? "ce texte"} ». Je t'explique, je te pose des questions et je t'indique où relire, mais je ne donne pas les réponses toutes faites.`;
+export default function TutorChat({ source, page, title, level, suggestions }: Props) {
+  const greeting = title
+    ? level === "primaire"
+      ? `Bonjour ! Je suis ton assistant. Pose-moi une question sur « ${title} ». Je ne fais pas tes devoirs, mais je t'aide à trouver tout seul.`
+      : `Salut ! Je suis ton assistant de lecture pour « ${title} ». Je t'explique, je te pose des questions et je t'indique où relire, mais je ne donne pas les réponses toutes faites.`
+    : level === "primaire"
+      ? "Bonjour ! Je connais tous les livres de ta bibliothèque. Je peux t'en conseiller un, t'aider à réviser ou te résumer une page."
+      : "Salut ! Je connais toute ta bibliothèque : je peux te conseiller une lecture, t'aider à choisir quoi réviser ou te résumer une page.";
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
@@ -73,7 +71,7 @@ export default function TutorChat({ source, page, title, level }: { source?: str
       {error && <div className="error" role="alert">{error}</div>}
       {messages.length === 0 && (
         <div className="row" style={{ gap: 8 }}>
-          {SUGGESTIONS.map((s) => (
+          {suggestions.map((s) => (
             <button key={s} type="button" className="pill" style={{ fontSize: 14, textAlign: "left" }} onClick={() => send(s)} disabled={loading}>
               {s}
             </button>

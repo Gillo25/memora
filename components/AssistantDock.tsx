@@ -18,7 +18,7 @@ const SECRET = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "Ar
  * Elle suit la souris des yeux, cligne, sourit au survol, parle dans sa bulle,
  * s'endort si personne ne bouge, et réfléchit pendant que l'assistant prépare sa réponse.
  */
-export default function AssistantDock({ children }: { children: React.ReactNode }) {
+export default function AssistantDock({ children, tips = TIPS }: { children: React.ReactNode; tips?: string[] }) {
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState<string | null>(null);
   const [talking, setTalking] = useState(false);
@@ -48,7 +48,7 @@ export default function AssistantDock({ children }: { children: React.ReactNode 
     const timers: ReturnType<typeof setTimeout>[] = [];
     const show = () => {
       if (used.current) return;
-      setTip(TIPS[i++ % TIPS.length]);
+      setTip(tips[i++ % tips.length]);
       setTalking(true);
       timers.push(setTimeout(() => setTalking(false), 1800));
       timers.push(setTimeout(() => setTip(null), 6500));

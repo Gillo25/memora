@@ -1,8 +1,11 @@
-import { streamText } from "ai";
+import { streamText, tool, stepCountIs } from "ai";
+import { z } from "zod";
 import { cookies } from "next/headers";
 import { readToken } from "@/lib/session";
-import { getArticle, articleText, isSource, SOURCES } from "@/lib/sources";
+import { getArticle, articleText, isSource, search, SOURCES, type Source } from "@/lib/sources";
 import { aiModel, tutorRules, sanitizeMessages, streamToResponse, aiErrorResponse } from "@/lib/ai";
+import { bookPath, catalogForAi, findBook } from "@/lib/assistant";
+import { sharesForStudent } from "@/lib/shares";
 
 export const maxDuration = 60;
 // Serveur à Francfort, plus proche des élèves genevois
@@ -11,19 +14,28 @@ export const preferredRegion = "fra1";
 export async function POST(req: Request) {
   const user = readToken((await cookies()).get("memora_session")?.value);
   if (!user) return new Response("Connexion requise.", { status: 401 });
+  if (user.role !== "eleve") return new Response("L'assistant est réservé aux élèves.", { status: 403 });
 
   const body = await req.json().catch(() => null);
   const messages = sanitizeMessages(body?.messages);
   if (!messages.length || messages[messages.length - 1].role !== "user") {
     return new Response("Message manquant.", { status: 400 });
   }
-  const level = user.level ?? (body?.level === "co" ? "co" : "primaire");
+  const level = user.level ?? "primaire";
+  const wiki: Source = level === "primaire" ? "vikidia" : "wikipedia";
 
-  let context = "Aucun texte n'est ouvert : aide l'élève de manière générale, sans faire ses exercices.";
+  // Ce que l'élève a reçu de son enseignant : sert à proposer quoi réviser
+  const shared = await sharesForStudent(user).catch(() => []);
+  const homework = shared.length
+    ? shared.slice(0, 10).map((s) => `- ${s.kind === "livre" ? "Livre" : s.kind === "quiz" ? "Quiz" : "Activité"} : ${s.title}${s.book ? ` → ${bookPath(s.book.source, s.book.page)}` : ""}`).join("\n")
+    : "(rien pour l'instant)";
+
+  let where = `L'élève est sur l'accueil de sa bibliothèque (aucun livre ouvert).
+Tu peux : lui conseiller des livres de la bibliothèque, lui proposer des sujets à réviser (en priorité ce que son enseignant lui a donné), résumer une page de la bibliothèque, l'aider à préparer un exposé.`;
   if (typeof body?.source === "string" && isSource(body.source) && typeof body?.page === "string") {
     const article = await getArticle(body.source, body.page.slice(0, 200));
     if (article) {
-      context = `L'élève lit en ce moment ce texte de sa bibliothèque Memora (source : ${SOURCES[article.source].label}, ${SOURCES[article.source].audience}). Appuie-toi dessus et cite le titre de la section à relire quand c'est utile.
+      where = `L'élève lit en ce moment « ${article.title} » (source : ${SOURCES[article.source].label}, ${SOURCES[article.source].audience}). Appuie-toi dessus et cite le titre de la section à relire quand c'est utile.
 
 <texte>
 ${articleText(article)}
@@ -31,13 +43,57 @@ ${articleText(article)}
     }
   }
 
+  const tools = {
+    lireLivre: tool({
+      description: "Lit le texte d'un livre de la bibliothèque Memora (ou d'une page Vikidia/Wikipédia) à partir de son titre. À utiliser pour résumer une page ou répondre sur un sujet que l'élève n'a pas ouvert.",
+      inputSchema: z.object({ titre: z.string().describe("Titre du livre ou du sujet, par ex. « Les volcans »") }),
+      execute: async ({ titre }) => {
+        const book = findBook(titre, level);
+        const source = book?.source ?? wiki;
+        let page = book?.page;
+        if (!page) page = (await search(source, titre, 1).catch(() => []))[0]?.title;
+        if (!page) return { trouve: false, message: "Aucune page trouvée pour ce sujet." };
+        const article = await getArticle(source, page);
+        if (!article) return { trouve: false, message: "La page n'a pas pu être chargée." };
+        return { trouve: true, titre: article.title, lien: bookPath(source, article.page), texte: articleText(article, 7000) };
+      },
+    }),
+    chercherLivres: tool({
+      description: "Cherche des pages sur un sujet dans la source adaptée à l'âge de l'élève (Vikidia ou Wikipédia), en plus des livres de la bibliothèque.",
+      inputSchema: z.object({ sujet: z.string() }),
+      execute: async ({ sujet }) => {
+        const results = await search(wiki, sujet, 5).catch(() => []);
+        return results.map((r) => ({ titre: r.title, lien: bookPath(wiki, r.title), extrait: r.snippet.slice(0, 160) }));
+      },
+    }),
+  };
+
+  const system = `${tutorRules(level)}
+
+OÙ EST L'ÉLÈVE :
+${where}
+
+LIVRES DE SA BIBLIOTHÈQUE (titre, matière, lien) :
+${catalogForAi(level)}
+
+CE QUE SON ENSEIGNANT LUI A DONNÉ :
+${homework}
+
+OUTILS ET LIENS :
+- Pour parler d'un livre ou d'un sujet que l'élève n'a pas ouvert (résumé, question précise), utilise l'outil lireLivre au lieu d'inventer.
+- Pour trouver un livre sur un sujet, regarde d'abord la liste ci-dessus, puis l'outil chercherLivres si rien ne convient.
+- Quand tu conseilles un livre, mets un lien cliquable au format [Titre](/lire/...) en recopiant exactement le lien donné. N'écris jamais d'autre lien.
+- Un résumé reste court (5 à 8 phrases ou une liste de 3 à 5 idées) et donne envie de lire la page : termine en proposant de l'ouvrir.`;
+
   try {
     const result = streamText({
       model: aiModel(),
       reasoning: "none", // réponse directe, sans phase de réflexion : beaucoup plus rapide
-      system: `${tutorRules(level)}\n\n${context}`,
+      system,
       messages,
-      maxOutputTokens: 600,
+      tools,
+      stopWhen: stepCountIs(4),
+      maxOutputTokens: 700,
     });
     return await streamToResponse(result);
   } catch (e) {

@@ -1,11 +1,20 @@
 import { Fragment } from "react";
 
 // Mini rendu Markdown (gras, titres, listes, séparateurs) sans HTML brut : pas de risque d'injection.
-function inline(text: string) {
+function bold(text: string, key: string) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((p, i) =>
-    p.startsWith("**") && p.endsWith("**") ? <strong key={i}>{p.slice(2, -2)}</strong> : <Fragment key={i}>{p}</Fragment>,
+    p.startsWith("**") && p.endsWith("**") ? <strong key={`${key}-${i}`}>{p.slice(2, -2)}</strong> : <Fragment key={`${key}-${i}`}>{p}</Fragment>,
   );
+}
+
+// Liens : seulement vers les livres de Memora (/lire/…), jamais vers l'extérieur.
+function inline(text: string) {
+  const parts = text.split(/(\[[^\]]+\]\(\/lire\/[^)\s]+\))/g);
+  return parts.map((p, i) => {
+    const m = p.match(/^\[([^\]]+)\]\((\/lire\/[^)\s]+)\)$/);
+    return m ? <a key={i} href={m[2]} className="md-link">📗 {bold(m[1], `l${i}`)}</a> : <Fragment key={i}>{bold(p, `t${i}`)}</Fragment>;
+  });
 }
 
 export default function Markdown({ text }: { text: string }) {

@@ -8,6 +8,9 @@ import { sharesForStudent } from "@/lib/shares";
 import Link from "next/link";
 import { unseenCount } from "@/components/Shell";
 import { pdfBooksForStudent } from "@/lib/pdfbooks";
+import AssistantDock from "@/components/AssistantDock";
+import TutorChat from "@/components/TutorChat";
+import { homeSuggestions } from "@/lib/assistant";
 
 export default async function ElevePage() {
   const user = await requireUser(["eleve"]);
@@ -26,7 +29,7 @@ export default async function ElevePage() {
       <div className="stack" style={{ gap: 4 }}>
         <span className="kicker">{level === "primaire" ? `Bonjour ${first} 👋` : `Salut ${first} 👋`} · {user.classLabel}</span>
         <h1>Ma bibliothèque</h1>
-        <p className="muted">Des livres choisis pour ton niveau. Ouvre-en un : ton assistant t'aide pendant la lecture.</p>
+        <p className="muted">Des livres choisis pour ton niveau. Ouvre-en un, ou demande à la goutte de t'en conseiller un.</p>
       </div>
       {unseen > 0 && (
         <Link href="/eleve/devoirs" className="notif-banner">
@@ -59,6 +62,9 @@ export default async function ElevePage() {
       )}
       <LibrarySearch defaultSource="vikidia" compact />
       <Library books={booksFor(level)} />
+      <AssistantDock tips={["Je te conseille un livre ?", "Tu veux réviser ? Clique sur moi !", "Je peux te résumer une page !"]}>
+        <TutorChat level={level} suggestions={homeSuggestions(level, recommended[0])} />
+      </AssistantDock>
     </Shell>
   );
 }

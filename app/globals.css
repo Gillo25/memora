@@ -143,8 +143,8 @@ textarea { resize: vertical; }
 .shell.compact .reader { display: block; }
 .shell.compact .reader article { max-width: 860px; margin: 0 auto; }
 .fab, .sheet-head, .sheet-backdrop, .sheet-grab { display: none; }
-.reader aside.assistant { display: none; }
-.reader aside.assistant.open {
+aside.assistant { display: none; }
+aside.assistant.open {
   display: block; position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); z-index: 50;
   overflow-y: auto; background: #fff; border-radius: 20px 0 0 20px;
   box-shadow: -10px 0 40px rgba(15,37,55,0.25); padding: 16px 12px;
@@ -161,7 +161,7 @@ textarea { resize: vertical; }
 .main:has(.fab) { padding-bottom: 96px; }
 .chat .log { max-height: 60vh; }
 @media (max-width: 700px) {
-  .reader aside.assistant.open {
+  aside.assistant.open {
     top: auto; left: 0; width: auto; max-height: 88vh; border-radius: 20px 20px 0 0;
     box-shadow: 0 -10px 40px rgba(15,37,55,0.25); padding: 12px 12px 16px;
   }
@@ -439,3 +439,7 @@ body:has(.side.open) .mascot-dock { display: none; }
 .quiz-hist-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; max-width: 48px; }
 .quiz-hist-col .bar { display: block; width: 100%; min-height: 2px; border-radius: 6px 6px 0 0; background: var(--primary); }
 .quiz-play.no-hover .quiz-choice:not(.is-picked):hover { border-color: var(--line); background: #fff; }
+
+/* Lien vers un livre dans une réponse de l'assistant */
+.md-link { display: inline-block; margin: 2px 0; padding: 2px 10px; border-radius: 999px; background: #e0f2fe; color: var(--primary); font-weight: 600; text-decoration: none; }
+.md-link:hover { background: #bae6fd; }

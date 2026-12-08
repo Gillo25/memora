@@ -52,15 +52,38 @@ type StreamLike = { fullStream: AsyncIterable<{ type: string; text?: string; err
  * Attend le premier morceau : si l'IA échoue d'entrée (clé absente, quota…),
  * on renvoie un vrai message d'erreur au lieu d'une réponse vide.
  */
+type Piece = { text: string } | { error: unknown } | { cut: true };
+
+/** Ne garde que le texte de la réponse (les appels d'outils sont invisibles), avec un saut de ligne entre deux étapes. */
+async function* pieces(result: StreamLike): AsyncGenerator<Piece> {
+  let wrote = false;
+  let gap = false;
+  for await (const value of result.fullStream) {
+    if (value.type === "error") {
+      yield { error: value.error };
+      return;
+    }
+    if (value.type === "finish-step" && wrote) gap = true;
+    if (value.type === "text-delta" && value.text) {
+      yield { text: gap ? `\n\n${value.text}` : value.text };
+      wrote = true;
+      gap = false;
+    }
+    if (value.type === "finish" && (value.finishReason === "length" || (value.finishReason as { unified?: string } | undefined)?.unified === "length")) {
+      yield { cut: true };
+    }
+  }
+}
+
 export async function streamToResponse(result: StreamLike): Promise<Response> {
-  const iterator = result.fullStream[Symbol.asyncIterator]();
+  const iterator = pieces(result);
   let first = "";
   try {
     while (!first) {
       const { value, done } = await iterator.next();
       if (done) break;
-      if (value.type === "error") throw value.error;
-      if (value.type === "text-delta" && value.text) first = value.text;
+      if ("error" in value) throw value.error;
+      if ("text" in value) first = value.text;
     }
   } catch (e) {
     return aiErrorResponse(e);
@@ -75,15 +98,14 @@ export async function streamToResponse(result: StreamLike): Promise<Response> {
       try {
         const { value, done } = await iterator.next();
         if (done) return controller.close();
-        if (value.type === "error") {
+        if ("error" in value) {
           console.error("IA (en cours)", value.error);
           controller.enqueue(encoder.encode("\n\n[La réponse a été interrompue.]"));
           return controller.close();
         }
-        if (value.type === "text-delta" && value.text) controller.enqueue(encoder.encode(value.text));
-        if (value.type === "finish" && (value.finishReason === "length" || (value.finishReason as { unified?: string } | undefined)?.unified === "length")) {
+        if ("cut" in value) {
           controller.enqueue(encoder.encode("\n\n[Texte coupé : la réponse était trop longue. Demandez moins de questions ou relancez la génération.]"));
-        }
+        } else controller.enqueue(encoder.encode(value.text));
       } catch (e) {
         console.error("IA (en cours)", e);
         controller.close();

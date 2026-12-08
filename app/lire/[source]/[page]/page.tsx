@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/session";
 import { getArticle, isSource, SOURCES } from "@/lib/sources";
 import { homeFor } from "@/lib/users";
 import { getCoverCredit } from "@/lib/covers";
+import { readingSuggestions } from "@/lib/assistant";
 
 export default async function LirePage({ params }: { params: Promise<{ source: string; page: string }> }) {
   const user = await requireUser();
@@ -94,9 +95,18 @@ export default async function LirePage({ params }: { params: Promise<{ source: s
             <a href={src.licenceUrl} target="_blank" rel="noreferrer">{src.licence}</a>. Mise en page adaptée par Memora (tableaux retirés ; l'auteur et la licence de chaque image sont sur sa page).
           </p>
         </article>
-        <AssistantDock>
-          <TutorChat source={article.source} page={article.page} title={article.title} level={level} />
-        </AssistantDock>
+        {/* L'assistant est réservé aux élèves : les enseignants lisent sans la mascotte */}
+        {user.role === "eleve" && (
+          <AssistantDock>
+            <TutorChat
+              source={article.source}
+              page={article.page}
+              title={article.title}
+              level={level}
+              suggestions={readingSuggestions(article.title, article.blocks.filter((b) => b.type === "h2").map((b) => b.text))}
+            />
+          </AssistantDock>
+        )}
       </div>
     </Shell>
   );

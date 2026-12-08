@@ -27,7 +27,7 @@ export default async function AdminPage() {
       <section className="card stack">
         <h2 style={{ fontSize: 22 }}>Plateforme</h2>
         <p className="small muted">Bibliothèque : {CATALOG.length} ressources + recherche Vikidia et Wikipédia · Assistant IA : {aiModel()} via Vercel AI Gateway.</p>
-        <p className="small muted"><strong>Droits :</strong> élève (bibliothèque, devoirs, assistant) · enseignant (sa classe, partages, création d'activités) · parent (suivi de son enfant, lecture seule) · administrateur (comptes, classes, accès).</p>
+        <p className="small muted"><strong>Droits :</strong> élève (bibliothèque, devoirs, assistant) · enseignant (sa classe, partages, création d'activités) · parent (suivi de son enfant, messagerie avec l'enseignant·e) · administrateur (comptes, classes, accès, modération des messages).</p>
       </section>
     </Shell>
   );

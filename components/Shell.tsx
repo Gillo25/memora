@@ -28,6 +28,7 @@ const NAV: Record<User["role"], { href: string; label: string }[]> = {
     { href: "/enseignant/creer", label: "Tester la création IA" },
     { href: "/enseignant/partages", label: "Tous les partages" },
     { href: "/enseignant/livres-pdf", label: "Tous les livres PDF" },
+    { href: "/admin/messages", label: "Messages parents-profs" },
   ],
 };
 

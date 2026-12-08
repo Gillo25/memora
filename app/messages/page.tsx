@@ -14,7 +14,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   const current = contacts.find((x) => x.conv === c) ?? (user.role === "parent" || contacts.length === 1 ? contacts[0] : undefined);
   const unread = await unreadFor(user, contacts).catch(() => new Map<string, number>());
 
-  let initial = { messages: [] as Awaited<ReturnType<typeof readMessages>>["messages"], total: 0, otherSeen: 0 };
+  let initial = { messages: [] as Awaited<ReturnType<typeof readMessages>>["messages"], total: 0, rev: 0, otherSeen: 0 };
   if (current) {
     const [r, otherSeen] = await Promise.all([readMessages(current.conv), seenBy(current.otherId, current.conv)]);
     initial = { ...r, otherSeen };

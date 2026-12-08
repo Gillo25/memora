@@ -7,17 +7,32 @@ import type { User } from "./users";
  * Une conversation relie un parent et l'enseignant·e de la classe de son enfant.
  * Les messages sont rangés dans une liste Redis (un message = une entrée, dans l'ordre).
  */
-export type ChatMsg = { id: string; from: string; fromName: string; text: string; at: string };
+export type ChatMsg = {
+  id: string;
+  from: string;
+  fromName: string;
+  text: string;
+  at: string;
+  editedAt?: string; // modifié par son auteur
+  deleted?: "auteur" | "admin"; // supprimé : le texte est effacé, une mention reste à sa place
+};
 export type Contact = { conv: string; otherId: string; otherName: string; childName: string; classLabel: string };
 
 export const convId = (parentId: string, teacherId: string) => `${parentId}~${teacherId}`;
 const listKey = (conv: string) => `memora:messages:${conv}`;
 const seenKey = (userId: string) => `memora:messages-lus:${userId}`;
+const revKey = (conv: string) => `memora:messages-rev:${conv}`; // augmente à chaque modification ou suppression
+const ALL = "memora:conversations"; // toutes les conversations (pour l'administration)
+export const convParts = (conv: string) => {
+  const [parentId, teacherId] = conv.split("~");
+  return { parentId, teacherId };
+};
 
 // Sans Redis (démo locale) : en mémoire
-const mem = ((globalThis as { __memoraChat?: { lists: Map<string, string[]>; seen: Map<string, number> } }).__memoraChat ??= {
+const mem = ((globalThis as { __memoraChat?: { lists: Map<string, string[]>; seen: Map<string, number>; rev: Map<string, number> } }).__memoraChat ??= {
   lists: new Map(),
   seen: new Map(),
+  rev: new Map(),
 });
 
 /** Personnes avec qui l'utilisateur peut discuter. */
@@ -51,17 +66,18 @@ export async function contactFor(user: User, conv: string) {
   return (await contactsFor(user)).find((c) => c.conv === conv) ?? null;
 }
 
-/** Messages à partir du n-ième (pour ne récupérer que les nouveaux). */
-export async function readMessages(conv: string, after = 0): Promise<{ messages: ChatMsg[]; total: number }> {
+/** Messages à partir du n-ième (pour ne récupérer que les nouveaux), et le numéro de version des modifications. */
+export async function readMessages(conv: string, after = 0): Promise<{ messages: ChatMsg[]; total: number; rev: number }> {
   if (!persistent) {
     const all = mem.lists.get(conv) ?? [];
-    return { messages: all.slice(after).map((m: string) => JSON.parse(m) as ChatMsg), total: all.length };
+    return { messages: all.slice(after).map((m: string) => JSON.parse(m) as ChatMsg), total: all.length, rev: mem.rev.get(conv) ?? 0 };
   }
-  const [items, total] = (await redisMany([
+  const [items, total, rev] = (await redisMany([
     ["LRANGE", listKey(conv), after, -1],
     ["LLEN", listKey(conv)],
-  ])) as [string[], number];
-  return { messages: items.map((m) => JSON.parse(m) as ChatMsg), total };
+    ["GET", revKey(conv)],
+  ])) as [string[], number, string | null];
+  return { messages: items.map((m) => JSON.parse(m) as ChatMsg), total, rev: Number(rev ?? 0) };
 }
 
 export async function addMessage(conv: string, msg: ChatMsg) {
@@ -72,7 +88,73 @@ export async function addMessage(conv: string, msg: ChatMsg) {
     mem.lists.set(conv, list);
     return list.length;
   }
-  return redis<number>(["RPUSH", listKey(conv), text]);
+  const [n] = (await redisMany([
+    ["RPUSH", listKey(conv), text],
+    ["SADD", ALL, conv],
+  ])) as [number, number];
+  return n;
+}
+
+/** Modifie un message en place (le message garde sa position dans la conversation). */
+export async function updateMessage(conv: string, id: string, change: (m: ChatMsg) => ChatMsg | null) {
+  const all: string[] = persistent ? ((await redis<string[]>(["LRANGE", listKey(conv), 0, -1])) ?? []) : (mem.lists.get(conv) ?? []);
+  const index = all.findIndex((t: string) => (JSON.parse(t) as ChatMsg).id === id);
+  if (index < 0) return { error: "introuvable" as const };
+  const next = change(JSON.parse(all[index]) as ChatMsg);
+  if (!next) return { error: "refuse" as const };
+  if (!persistent) {
+    all[index] = JSON.stringify(next);
+    mem.rev.set(conv, (mem.rev.get(conv) ?? 0) + 1);
+  } else {
+    await redisMany([
+      ["LSET", listKey(conv), index, JSON.stringify(next)],
+      ["INCR", revKey(conv)],
+    ]);
+  }
+  return { message: next };
+}
+
+/** Supprime toute une conversation (administration). */
+export async function deleteConversation(conv: string) {
+  const { parentId, teacherId } = convParts(conv);
+  if (!persistent) {
+    mem.lists.delete(conv);
+    mem.seen.delete(`${parentId}|${conv}`);
+    mem.seen.delete(`${teacherId}|${conv}`);
+    mem.rev.set(conv, (mem.rev.get(conv) ?? 0) + 1);
+    return;
+  }
+  await redisMany([
+    ["DEL", listKey(conv)],
+    ["HDEL", seenKey(parentId), conv],
+    ["HDEL", seenKey(teacherId), conv],
+    ["SREM", ALL, conv],
+    ["INCR", revKey(conv)],
+  ]);
+}
+
+/** Toutes les conversations, avec leur nombre de messages et le dernier message (administration). */
+export async function allConversations(): Promise<{ conv: string; total: number; last: ChatMsg | null }[]> {
+  // Toutes les paires parent ↔ enseignant possibles, en plus de celles déjà enregistrées
+  const accounts = await allAccounts();
+  const classes = new Map((await allClasses()).map((c) => [c.id, c]));
+  const byId = new Map(accounts.map((a) => [a.id, a]));
+  const pairs = accounts.flatMap((p) => {
+    const cls = p.role === "parent" && p.childId ? classes.get(byId.get(p.childId)?.classId ?? "") : undefined;
+    return cls ? [convId(p.id, cls.teacherId)] : [];
+  });
+  if (!persistent) {
+    return [...mem.lists.entries()].map(([conv, l]) => ({ conv, total: l.length, last: l.length ? (JSON.parse(l[l.length - 1]) as ChatMsg) : null }));
+  }
+  const convs = [...new Set([...((await redis<string[]>(["SMEMBERS", ALL])) ?? []), ...pairs])];
+  if (!convs.length) return [];
+  const res = await redisMany(convs.flatMap((c) => [["LLEN", listKey(c)], ["LINDEX", listKey(c), -1]]));
+  return convs
+    .map((conv, i) => {
+      const last = res[i * 2 + 1] as string | null;
+      return { conv, total: res[i * 2] as number, last: last ? (JSON.parse(last) as ChatMsg) : null };
+    })
+    .filter((c) => c.total > 0);
 }
 
 /** Retient jusqu'où l'utilisateur a lu la conversation. */

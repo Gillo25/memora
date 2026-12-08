@@ -474,3 +474,16 @@ body:has(.side.open) .mascot-dock { display: none; }
   .chat-log { height: 55vh; }
 }
 .contact-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; border-color: var(--tint-border); background: linear-gradient(90deg, #fff, var(--tint)); }
+.bubble { position: relative; }
+.bubble.deleted { background: transparent; border: 1px dashed var(--line); color: var(--muted, #64748b); font-style: italic; }
+.bubble.mine.deleted { color: var(--muted, #64748b); }
+.bubble-author { display: block; font-size: 12px; font-weight: 700; opacity: .75; margin-bottom: 2px; }
+.bubble-actions { display: flex; gap: 4px; justify-content: flex-end; margin-top: 4px; }
+.bubble-actions button { background: none; border: none; color: inherit; font: inherit; font-size: 12px; opacity: .8; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.bubble-actions button:hover { opacity: 1; background: rgba(255,255,255,.18); }
+.bubble:not(.mine) .bubble-actions button:hover { background: rgba(0,0,0,.06); }
+.bubble.editing { width: 78%; }
+.bubble.editing textarea { width: 100%; font: inherit; border-radius: 10px; border: none; padding: 8px; resize: vertical; margin-bottom: 6px; }
+.chat-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.btn.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+.btn.danger:disabled { opacity: .5; }

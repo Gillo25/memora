@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ChatMsg } from "@/lib/messages";
 
@@ -9,8 +10,9 @@ type Props = {
   me: string;
   title: string;
   subtitle: string;
-  initial: { messages: ChatMsg[]; total: number; otherSeen: number };
+  initial: { messages: ChatMsg[]; total: number; otherSeen: number; rev: number };
   backHref?: string;
+  admin?: boolean; // administration : lecture seule, peut supprimer n'importe quel message ou toute la conversation
 };
 
 const EVERY = 3000; // vérifie les nouveaux messages toutes les 3 secondes (onglet visible seulement)
@@ -22,13 +24,17 @@ function when(iso: string) {
 }
 
 /** Conversation en temps réel entre un parent et un·e enseignant·e. */
-export default function ChatThread({ conv, me, title, subtitle, initial, backHref }: Props) {
+export default function ChatThread({ conv, me, title, subtitle, initial, backHref, admin }: Props) {
+  const router = useRouter();
   const [messages, setMessages] = useState<ChatMsg[]>(initial.messages);
   const [otherSeen, setOtherSeen] = useState(initial.otherSeen);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const total = useRef(initial.total);
+  const rev = useRef(initial.rev);
   const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,11 +42,20 @@ export default function ChatThread({ conv, me, title, subtitle, initial, backHre
     async function poll() {
       if (document.hidden || stop) return;
       try {
-        const res = await fetch(`/api/messages?conv=${encodeURIComponent(conv)}&after=${total.current}`, { cache: "no-store" });
+        let res = await fetch(`/api/messages?conv=${encodeURIComponent(conv)}&after=${total.current}`, { cache: "no-store" });
         if (!res.ok) return;
-        const data = (await res.json()) as { messages: ChatMsg[]; total: number; otherSeen: number };
-        if (stop) return;
-        if (data.total > total.current) {
+        let data = (await res.json()) as { messages: ChatMsg[]; total: number; otherSeen: number; rev: number };
+        // Un message a été modifié ou supprimé (ou la conversation vidée) : on recharge tout
+        if (data.rev !== rev.current || data.total < total.current) {
+          res = await fetch(`/api/messages?conv=${encodeURIComponent(conv)}&after=0`, { cache: "no-store" });
+          if (!res.ok) return;
+          data = await res.json();
+          if (stop) return;
+          rev.current = data.rev;
+          total.current = data.total;
+          setMessages(data.messages);
+        } else if (data.total > total.current) {
+          if (stop) return;
           total.current = data.total;
           setMessages((m) => {
             const ids = new Set(m.map((x) => x.id));
@@ -64,6 +79,8 @@ export default function ChatThread({ conv, me, title, subtitle, initial, backHre
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
   }, [messages.length]);
 
+  const replace = (m: ChatMsg) => setMessages((all) => all.map((x) => (x.id === m.id ? m : x)));
+
   async function send(e: React.FormEvent) {
     e.preventDefault();
     const t = text.trim();
@@ -85,8 +102,55 @@ export default function ChatThread({ conv, me, title, subtitle, initial, backHre
     }
   }
 
+  async function saveEdit() {
+    if (!editing) return;
+    const t = editing.text.trim();
+    if (!t) return;
+    setBusyId(editing.id);
+    setError("");
+    try {
+      const res = await fetch("/api/messages", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conv, id: editing.id, text: t }) });
+      if (!res.ok) throw new Error((await res.text()) || "La modification a échoué.");
+      replace((await res.json()).message);
+      rev.current += 1;
+      setEditing(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "La modification a échoué.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function remove(m: ChatMsg) {
+    const question = admin
+      ? `Supprimer ce message de ${m.fromName} ? Une mention « supprimé par l'administration » restera à sa place.`
+      : "Supprimer ce message ? Votre interlocuteur verra « Message supprimé ».";
+    if (!confirm(question)) return;
+    setBusyId(m.id);
+    setError("");
+    try {
+      const res = await fetch(`/api/messages?conv=${encodeURIComponent(conv)}&id=${encodeURIComponent(m.id)}`, { method: "DELETE" });
+      if (!res.ok) throw new Error((await res.text()) || "La suppression a échoué.");
+      replace((await res.json()).message);
+      rev.current += 1;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "La suppression a échoué.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function removeConversation() {
+    if (!confirm(`Supprimer toute la conversation (${messages.length} message${messages.length > 1 ? "s" : ""}) ? Cette action est définitive.`)) return;
+    setError("");
+    const res = await fetch(`/api/messages?conv=${encodeURIComponent(conv)}`, { method: "DELETE" });
+    if (!res.ok) return setError((await res.text()) || "La suppression a échoué.");
+    router.push("/admin/messages");
+    router.refresh();
+  }
+
   // Index du dernier message envoyé par moi, et s'il a été lu
-  const lastMine = messages.map((m) => m.from).lastIndexOf(me);
+  const lastMine = admin ? -1 : messages.map((m) => m.from).lastIndexOf(me);
   const lastMineRead = lastMine >= 0 && otherSeen > lastMine;
 
   return (
@@ -97,40 +161,105 @@ export default function ChatThread({ conv, me, title, subtitle, initial, backHre
           <strong>{title}</strong>
           <span className="small muted">{subtitle}</span>
         </div>
-        <span className="chat-live" title="Les nouveaux messages arrivent automatiquement">● en direct</span>
+        {admin ? (
+          <button type="button" className="btn danger sm" style={{ marginLeft: "auto" }} onClick={removeConversation} disabled={!messages.length}>
+            Supprimer la conversation
+          </button>
+        ) : (
+          <span className="chat-live" title="Les nouveaux messages arrivent automatiquement">● en direct</span>
+        )}
       </header>
       <div className="chat-log" ref={logRef} aria-live="polite">
-        {!messages.length && <p className="muted small chat-hint">Aucun message pour l'instant. Écrivez le premier : il arrivera en direct chez votre interlocuteur.</p>}
-        {messages.map((m, i) => (
-          <div key={m.id} className={m.from === me ? "bubble mine" : "bubble"}>
-            <p>{m.text}</p>
-            <span className="bubble-meta">
-              {when(m.at)}
-              {i === lastMine && <> · {lastMineRead ? "Vu" : "Envoyé"}</>}
-            </span>
-          </div>
-        ))}
+        {!messages.length && (
+          <p className="muted small chat-hint">
+            {admin ? "Cette conversation est vide." : "Aucun message pour l'instant. Écrivez le premier : il arrivera en direct chez votre interlocuteur."}
+          </p>
+        )}
+        {messages.map((m, i) => {
+          const mine = !admin && m.from === me;
+          const canEdit = mine && !m.deleted;
+          const canDelete = !m.deleted && (mine || admin);
+          if (editing?.id === m.id) {
+            return (
+              <div key={m.id} className="bubble mine editing">
+                <textarea
+                  value={editing.text}
+                  onChange={(e) => setEditing({ id: m.id, text: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      saveEdit();
+                    }
+                    if (e.key === "Escape") setEditing(null);
+                  }}
+                  rows={2}
+                  maxLength={2000}
+                  autoFocus
+                  aria-label="Modifier le message"
+                />
+                <span className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
+                  <button type="button" className="btn ghost sm" onClick={() => setEditing(null)}>Annuler</button>
+                  <button type="button" className="btn sm" onClick={saveEdit} disabled={busyId === m.id || !editing.text.trim()}>Enregistrer</button>
+                </span>
+              </div>
+            );
+          }
+          return (
+            <div key={m.id} className={`bubble${mine ? " mine" : ""}${m.deleted ? " deleted" : ""}`}>
+              {admin && <span className="bubble-author">{m.fromName}</span>}
+              {m.deleted ? (
+                <p>{m.deleted === "admin" ? "🚫 Message supprimé par l'administration" : "🚫 Message supprimé"}</p>
+              ) : (
+                <p>{m.text}</p>
+              )}
+              <span className="bubble-meta">
+                {when(m.at)}
+                {m.editedAt && !m.deleted && " · modifié"}
+                {i === lastMine && <> · {lastMineRead ? "Vu" : "Envoyé"}</>}
+              </span>
+              {(canEdit || canDelete) && (
+                <span className="bubble-actions">
+                  {canEdit && (
+                    <button type="button" onClick={() => setEditing({ id: m.id, text: m.text })} disabled={busyId === m.id} aria-label="Modifier ce message">
+                      ✏️ Modifier
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button type="button" onClick={() => remove(m)} disabled={busyId === m.id} aria-label="Supprimer ce message">
+                      🗑️ Supprimer
+                    </button>
+                  )}
+                </span>
+              )}
+            </div>
+          );
+        })}
       </div>
       {error && <p className="warn" role="alert">{error}</p>}
-      <form className="chat-form" onSubmit={send}>
-        <label htmlFor="chat-text" className="sr-only">Votre message</label>
-        <textarea
-          id="chat-text"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              (e.currentTarget.form as HTMLFormElement).requestSubmit();
-            }
-          }}
-          placeholder="Écrire un message…"
-          rows={2}
-          maxLength={2000}
-        />
-        <button className="btn" type="submit" disabled={sending || !text.trim()}>{sending ? "…" : "Envoyer"}</button>
-      </form>
-      <p className="small muted">Messagerie de l'école : restez courtois. Les numéros de téléphone et adresses e-mail sont bloqués.</p>
+      {!admin && (
+        <>
+          <form className="chat-form" onSubmit={send}>
+            <label htmlFor="chat-text" className="sr-only">Votre message</label>
+            <textarea
+              id="chat-text"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  (e.currentTarget.form as HTMLFormElement).requestSubmit();
+                }
+              }}
+              placeholder="Écrire un message…"
+              rows={2}
+              maxLength={2000}
+            />
+            <button className="btn" type="submit" disabled={sending || !text.trim()}>{sending ? "…" : "Envoyer"}</button>
+          </form>
+          <p className="small muted">Messagerie de l'école : restez courtois. Vous pouvez modifier ou supprimer vos messages. Les numéros de téléphone et adresses e-mail sont bloqués.</p>
+        </>
+      )}
+      {admin && <p className="small muted">Mode administration : lecture seule. Les messages supprimés laissent une mention visible par le parent et l'enseignant·e.</p>}
     </section>
   );
 }

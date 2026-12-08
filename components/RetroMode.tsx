@@ -1,21 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Mascot from "./Mascot";
 
 type Mode = "retro" | "futur" | "noel" | "japan" | null;
-const WORDS: Exclude<Mode, null>[] = ["retro", "futur", "noel", "japan"];
+// Mot à taper → mode
+const WORDS: [string, Exclude<Mode, null>][] = [["retro", "retro"], ["futur", "futur"], ["noel", "noel"], ["noël", "noel"], ["japon", "japan"]];
 
 /**
  * Easter eggs de thème, sur tout le site (taper le mot hors d'un champ de texte) :
  * - « retro » : noir et blanc façon vieille télévision ;
  * - « futur » : ville cyberpunk de nuit, néons partout ;
- * - « japan » : Japon rouge et blanc (soleil levant, mont Fuji, pagode, torii, pétales de cerisier) ;
+ * - « japon » : la goutte samouraï tranche la page en deux, qui s'ouvre sur le Japon rouge et blanc (soleil levant, mont Fuji, pagode, torii, pétales de cerisier) ;
  * - « noel » : neige qui tombe, guirlande lumineuse, neige sur les cartes (la goutte part en traîneau).
  * Retaper le même mot remet le site normal. Les deux modes s'excluent.
  */
 export default function RetroMode() {
   const [mode, setMode] = useState<Mode>(null);
   const [boot, setBoot] = useState(false);
+  const [intro, setIntro] = useState<null | "enter" | "cut">(null);
 
   useEffect(() => {
     let current: Mode = null;
@@ -41,10 +44,56 @@ export default function RetroMode() {
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       typed = (typed + (e.key.length === 1 ? e.key.toLowerCase() : " ")).slice(-8);
-      const word = typed.endsWith("noël") ? "noel" : WORDS.find((w) => typed.endsWith(w));
+      const word = WORDS.find(([w]) => typed.endsWith(w))?.[1];
       if (!word) return;
       typed = "";
-      set(current === word ? null : word);
+      if (word === "japan" && current !== "japan") openJapan();
+      else set(current === word ? null : word);
+    };
+    /** La goutte samouraï surgit, donne un coup de sabre : la page se coupe en deux et s'ouvre sur le Japon. */
+    let running = false;
+    const openJapan = async () => {
+      if (running) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return set("japan", false);
+      running = true;
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      setIntro("enter");
+      await wait(720);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const tan = Math.tan((18 * Math.PI) / 180);
+      const yL = h / 2 + (w / 2) * tan;
+      const yR = h / 2 - (w / 2) * tan;
+      // Copie de la page actuelle, coupée en deux le long du coup de sabre
+      const split = document.createElement("div");
+      split.className = "japan-split";
+      split.setAttribute("aria-hidden", "true");
+      const halves = [`polygon(0 0, ${w}px 0, ${w}px ${yR}px, 0 ${yL}px)`, `polygon(0 ${yL}px, ${w}px ${yR}px, ${w}px ${h}px, 0 ${h}px)`].map((clip) => {
+        const half = document.createElement("div");
+        half.className = "japan-half";
+        half.style.clipPath = clip;
+        const page = document.createElement("div");
+        page.className = "japan-page";
+        page.style.top = `${-window.scrollY}px`;
+        for (const c of Array.from(document.body.children)) {
+          if (c.matches("script, style, link, .japan-split, .japan-intro, .japan-cut")) continue;
+          page.appendChild(c.cloneNode(true));
+        }
+        half.appendChild(page);
+        split.appendChild(half);
+        return half;
+      });
+      document.body.appendChild(split);
+      setIntro("cut");
+      set("japan", false);
+      // Les deux moitiés glissent de part et d'autre de la coupure
+      const ease = "cubic-bezier(.55, 0, .7, .4)";
+      halves[0].animate([{ transform: "none" }, { transform: "translate(0, 0) rotate(0)", offset: 0.22 }, { transform: `translate(${-w * 0.35}px, ${-h * 0.9}px) rotate(-7deg)` }], { duration: 1400, easing: ease, fill: "forwards" });
+      await halves[1].animate([{ transform: "none" }, { transform: "translate(0, 0) rotate(0)", offset: 0.22 }, { transform: `translate(${w * 0.35}px, ${h * 0.9}px) rotate(7deg)` }], { duration: 1400, easing: ease, fill: "forwards" }).finished.catch(() => {});
+      split.remove();
+      await wait(500);
+      setIntro(null);
+      running = false;
     };
     // Une autre transformation de la goutte remet le site normal
     const off = () => current && set(null, false);
@@ -63,6 +112,25 @@ export default function RetroMode() {
     document.documentElement.classList.toggle("japan", mode === "japan");
   }, [mode]);
 
+  const introEl = intro && (
+    <>
+      <div className="japan-intro" aria-hidden="true">
+        <span className="japan-shout">Ikuzo !</span>
+        <div className="japan-hero">
+          <Mascot samurai mood={intro === "cut" ? "happy" : "talk"} size={260} follow={false} />
+        </div>
+      </div>
+      {intro === "cut" && <div className="japan-cut" aria-hidden="true" />}
+    </>
+  );
+  return (
+    <>
+      {introEl}
+      {renderMode()}
+    </>
+  );
+
+  function renderMode() {
   if (mode === "retro") {
     return (
       <div className={boot ? "retro-tv boot" : "retro-tv"} aria-hidden="true">
@@ -91,7 +159,6 @@ export default function RetroMode() {
             <i key={i} style={{ left: `${left}%`, width: size + 7, height: size + 4, animationDuration: `${dur + 3}s`, animationDelay: `${delay}s`, ["--drift" as string]: `${drift * 1.6}px` }} />
           ))}
         </div>
-        {boot && <div className="japan-slash" aria-hidden="true" />}
       </>
     );
   }
@@ -114,6 +181,7 @@ export default function RetroMode() {
     );
   }
   return null;
+  }
 }
 
 // Flocons : [position %, taille px, durée s, délai s, dérive px] (fixes pour éviter le hasard au rendu)

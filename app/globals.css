@@ -658,3 +658,43 @@ aside.assistant.buff .msg.assistant { border-left: 3px solid #f97316; }
 .mascot-dock.traveling { z-index: 70; }
 .mascot-dock.traveling .mascot-body { animation: none; }
 .mascot-dock.traveling .mascot-shadow { opacity: 0; }
+
+/* Easter egg : la Goutte Dragon (taper « dragon ») */
+.mascot-svg.dragon { filter: drop-shadow(0 0 10px rgba(249, 115, 22, .7)); }
+.mascot-svg.dragon .m-aura { transform-box: fill-box; transform-origin: 50% 80%; animation: m-aura 1.2s ease-in-out infinite alternate; }
+.mascot-svg.dragon .m-flame { animation: m-flicker .35s steps(2) infinite; }
+.mascot-dock.dragon .mascot-tip { background: #111827; color: #fde68a; border-color: #f59e0b; }
+.mascot-dock.dragon .mascot-tip::after { background: #111827; border-color: #f59e0b; }
+aside.assistant.dragon .sheet-head, aside.assistant .sheet-head:has(.mascot-svg.dragon) { background: linear-gradient(90deg, #111827, #1f2937); color: #fde68a; border-radius: 12px; }
+.dragon-stage { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; pointer-events: none; overflow: hidden; background: rgba(15, 23, 42, .55); animation: dragon-in .35s ease-out; }
+.dragon-stage.exit { animation: dragon-out .65s ease-in forwards; }
+.dragon-fighter { position: relative; z-index: 2; will-change: transform; }
+.dragon-move.strike { animation: dragon-hit .16s ease-out; }
+.dragon-move .mascot-svg { overflow: visible; }
+/* Finale : bandes de cinéma, ciel gris, lignes de vitesse */
+.dragon-stage.finale, .dragon-stage.impact { background: radial-gradient(ellipse at 30% 80%, #d1d5db, transparent 60%), radial-gradient(ellipse at 75% 30%, #f3f4f6, transparent 55%), linear-gradient(#e5e7eb, #6b7280); }
+.dragon-stage.finale::before, .dragon-stage.finale::after, .dragon-stage.impact::before, .dragon-stage.impact::after { content: ""; position: absolute; left: 0; right: 0; height: 13vh; background: #000; z-index: 4; animation: dragon-bars .35s ease-out; }
+.dragon-stage.finale::before, .dragon-stage.impact::before { top: 0; }
+.dragon-stage.finale::after, .dragon-stage.impact::after { bottom: 0; }
+.dragon-stage.finale .dragon-move { animation: dragon-windup .65s ease-in forwards; }
+.dragon-stage.impact { animation: dragon-shake .45s ease-out; }
+.dragon-stage.impact .dragon-move { transform-origin: 100% -12%; animation: dragon-zoom .5s cubic-bezier(.2,.9,.2,1) forwards; }
+.dragon-stage.impact .mascot-svg { filter: brightness(0) contrast(2); }
+.dragon-stage.impact .m-aura { display: none; }
+.dragon-lines { position: absolute; inset: -20%; z-index: 1; background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(0,0,0,.55) 0 1.2deg, transparent 1.2deg 9deg); -webkit-mask: radial-gradient(circle at 50% 55%, transparent 22%, #000 60%); mask: radial-gradient(circle at 50% 55%, transparent 22%, #000 60%); animation: dragon-lines .25s linear infinite; }
+.dragon-stage.impact .dragon-lines { animation-duration: .12s; }
+.dragon-stage.impact > .dragon-fighter::after { content: ""; position: fixed; inset: 0; background: #fff; animation: dragon-flash .35s ease-out forwards; pointer-events: none; }
+.dragon-shout { position: absolute; z-index: 5; right: 7vw; top: 16vh; font: 800 clamp(48px, 11vw, 150px)/1 var(--font-heading); color: #000; -webkit-text-stroke: 8px #fff; paint-order: stroke fill; transform: rotate(-8deg); animation: dragon-shout .45s cubic-bezier(.2,1.6,.4,1) both .1s; letter-spacing: -0.04em; }
+@keyframes m-aura { from { transform: scale(.96); opacity: .85; } to { transform: scale(1.06); opacity: 1; } }
+@keyframes m-flicker { 0% { opacity: .25; } 100% { opacity: .45; } }
+@keyframes dragon-in { from { background: rgba(15,23,42,0); } }
+@keyframes dragon-out { to { background: rgba(15,23,42,0); } }
+@keyframes dragon-hit { 0% { transform: translateX(0) scale(1); } 40% { transform: translateX(4px) scale(1.05); } 100% { transform: none; } }
+@keyframes dragon-bars { from { height: 0; } }
+@keyframes dragon-windup { to { transform: scale(1.15) translateY(10px) rotate(4deg); } }
+@keyframes dragon-zoom { from { transform: scale(1.15) rotate(4deg); } to { transform: scale(2.2) rotate(-4deg); } }
+@keyframes dragon-shake { 0%, 100% { transform: none; } 20% { transform: translate(-8px, 6px); } 40% { transform: translate(7px, -5px); } 60% { transform: translate(-5px, 3px); } 80% { transform: translate(3px, -2px); } }
+@keyframes dragon-lines { to { transform: rotate(4deg); } }
+@keyframes dragon-flash { from { opacity: .9; } to { opacity: 0; } }
+@keyframes dragon-shout { from { transform: rotate(-8deg) scale(3); opacity: 0; } to { transform: rotate(-8deg) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dragon-stage, .dragon-stage * { animation: none !important; } }

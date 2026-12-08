@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Mascot, { type MascotMood } from "./Mascot";
+import Mascot, { type DragonPose, type MascotMood } from "./Mascot";
 
 const TIPS = [
   "Besoin d'aide ? Clique sur moi !",
@@ -15,6 +15,13 @@ const SECRET = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "Ar
 const SECRET_EVIL = ["ArrowRight", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp"];
 const BUFF_WORD = "memora"; // taper « memora » (hors d'un champ de texte) réveille la « Goutte musclée »
 const BUFF_TIPS = ["Allez, encore une page !", "On ne lâche rien !", "Tes neurones aussi ont besoin d'entraînement !", "Pas de pause avant la fin du chapitre !", "Un devoir par jour, et tu deviens imbattable !"];
+const DRAGON_WORD = "dragon"; // taper « dragon » : la « Goutte Dragon » et son enchaînement d'arts martiaux
+const DRAGON_TIPS = ["Une page à la fois, jeune lecteur.", "Ton esprit est ton arme la plus forte.", "Concentration… respiration… lecture !", "Le dragon ne recule devant aucun devoir."];
+// Enchaînement : [pose, durée en ms]
+const COMBO: [DragonPose, number][] = [
+  ["guard", 380], ["punchL", 170], ["guard", 110], ["punchR", 170], ["guard", 110], ["punchL", 150], ["punchR", 150],
+  ["guard", 160], ["kick", 280], ["guard", 140], ["punchR", 150], ["punchL", 150], ["kick", 260], ["guard", 420],
+];
 const REPS = 5;
 const REP_MS = 700;
 const EVIL_TIPS = ["Mwahaha… tu as besoin de moi ?", "Clique, si tu l'oses…", "Je connais tous tes livres. TOUS.", "Encore un devoir ? Excellent…"];
@@ -41,6 +48,9 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
   const [buff, setBuff] = useState(false);
   const [lifting, setLifting] = useState(false); // squats
   const [carry, setCarry] = useState(false); // bras levés : porte le « o »
+  const [dragon, setDragon] = useState(false);
+  const [show, setShow] = useState<null | { pose: DragonPose; phase: "enter" | "combo" | "finale" | "impact" | "exit"; n: number }>(null);
+  const fighterRef = useRef<HTMLDivElement>(null);
   const [trip, setTrip] = useState<"" | "go" | "tug">(""); // en route vers le logo / tire sur le « o »
   const fabRef = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
@@ -125,8 +135,8 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   // Prévient le chat (message d'accueil et ton de l'IA) quand la goutte change de personnage
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("memora:persona", { detail: evil ? "evil" : buff ? "buff" : null }));
-  }, [evil, buff]);
+    window.dispatchEvent(new CustomEvent("memora:persona", { detail: evil ? "evil" : buff ? "buff" : dragon ? "dragon" : null }));
+  }, [evil, buff, dragon]);
 
   // Easter eggs :
   // ↑ ↑ ↓ ↓ ← → ← → : « Super Goutte » ; → ← → ← ↓ ↓ ↑ ↑ : « Goutte maléfique ». Le même code la remet normale.
@@ -135,6 +145,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
       setHero(sessionStorage.getItem("memora_hero") === "1");
       setEvil(sessionStorage.getItem("memora_evil") === "1");
       setBuff(sessionStorage.getItem("memora_buff") === "1");
+      setDragon(sessionStorage.getItem("memora_dragon") === "1");
     } catch {}
     const save = (k: string, v: boolean) => {
       try {
@@ -153,14 +164,32 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       keys = [...keys, e.key].slice(-8);
-      typed = (typed + (e.key.length === 1 ? e.key.toLowerCase() : " ")).slice(-BUFF_WORD.length);
-      if (typed === BUFF_WORD) {
+      typed = (typed + (e.key.length === 1 ? e.key.toLowerCase() : " ")).slice(-8);
+      if (typed.endsWith(DRAGON_WORD)) {
+        typed = "";
+        if (busy.current) return;
+        for (const [set, k] of [[setHero, "memora_hero"], [setEvil, "memora_evil"], [setBuff, "memora_buff"]] as const) {
+          set(false);
+          save(k, false);
+        }
+        setDragon((v) => {
+          const next = !v;
+          save("memora_dragon", next);
+          if (next) setTimeout(() => kungfu(say), 60);
+          else say("Le dragon retourne méditer. On reprend la lecture ?");
+          return next;
+        });
+        return;
+      }
+      if (typed.endsWith(BUFF_WORD)) {
         typed = "";
         if (busy.current) return;
         setHero(false);
         setEvil(false);
+        setDragon(false);
         save("memora_hero", false);
         save("memora_evil", false);
+        save("memora_dragon", false);
         setBuff((v) => {
           const next = !v;
           save("memora_buff", next);
@@ -175,6 +204,8 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
         keys = [];
         setEvil(false);
         setBuff(false);
+        setDragon(false);
+        save("memora_dragon", false);
         save("memora_evil", false);
         save("memora_buff", false);
         setHero((h) => {
@@ -191,8 +222,10 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
         keys = [];
         setHero(false);
         setBuff(false);
+        setDragon(false);
         save("memora_hero", false);
         save("memora_buff", false);
+        save("memora_dragon", false);
         setEvil((v) => {
           const next = !v;
           save("memora_evil", next);
@@ -328,6 +361,73 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
     }
   }
 
+  /**
+   * Spectacle de la Goutte Dragon : elle grandit et vient au milieu de l'écran,
+   * enchaîne coups de poing et coups de pied dans le vide, puis finit par un coup de pied haut
+   * en gros plan (silhouette noir et blanc, effet dramatique).
+   */
+  async function kungfu(say: (t: string, ms?: number) => void) {
+    if (busy.current) return;
+    busy.current = true;
+    setOpen(false);
+    setTip(null);
+    const wait = (ms: number) => new Promise((res) => setTimeout(res, ms));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      say("Le dragon s'éveille. Concentration, jeune lecteur !", 5000);
+      busy.current = false;
+      return;
+    }
+    const f = fabRef.current?.getBoundingClientRect();
+    try {
+      setShow({ pose: "guard", phase: "enter", n: 0 });
+      await wait(30);
+      const el = fighterRef.current;
+      if (el && f) {
+        // Part de son coin, grandit et vient au centre
+        const dx = f.left + f.width / 2 - window.innerWidth / 2;
+        const dy = f.top + f.height / 2 - window.innerHeight / 2;
+        await el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(.3)` }, { transform: "translate(0, -40px) scale(1.08)", offset: 0.7 }, { transform: "none" }], {
+          duration: 900,
+          easing: "cubic-bezier(.3,.7,.3,1)",
+        }).finished;
+      }
+      let n = 0;
+      for (const [pose, ms] of COMBO) {
+        setShow({ pose, phase: "combo", n: ++n });
+        await wait(ms);
+      }
+      // Finale : prise d'élan, puis coup de pied haut en gros plan
+      setShow({ pose: "guard", phase: "finale", n: ++n });
+      await wait(650);
+      setShow({ pose: "highkick", phase: "impact", n: ++n });
+      await wait(1900);
+      setShow({ pose: "guard", phase: "exit", n: ++n });
+      const el2 = fighterRef.current;
+      if (el2 && f) {
+        const dx = f.left + f.width / 2 - window.innerWidth / 2;
+        const dy = f.top + f.height / 2 - window.innerHeight / 2;
+        await el2.animate([{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) scale(.3)` }], { duration: 650, easing: "ease-in", fill: "forwards" }).finished;
+      }
+    } catch {
+      // interrompu
+    } finally {
+      setShow(null);
+      busy.current = false;
+      say("Le dragon veille sur ta lecture. Une page à la fois !", 4500);
+    }
+  }
+
+  // Bulles du maître quand la goutte est en mode dragon
+  useEffect(() => {
+    if (!dragon) return;
+    const id = setInterval(() => {
+      if (used.current || busy.current) return;
+      setTip(DRAGON_TIPS[Math.floor(Math.random() * DRAGON_TIPS.length)]);
+      setTimeout(() => setTip(null), 5000);
+    }, 25000);
+    return () => clearInterval(id);
+  }, [dragon]);
+
   // Bulles du coach quand la goutte est musclée
   useEffect(() => {
     if (!buff) return;
@@ -369,7 +469,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   return (
     <>
-      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}`} hidden={open}>
+      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}${dragon ? " dragon" : ""}`} hidden={open || !!show}>
         {flying && (
           <span className="hero-sparkles" aria-hidden="true">
             {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ ["--i" as string]: i } as React.CSSProperties} />)}
@@ -396,18 +496,29 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
           title={evil ? "La Goutte maléfique" : "Mon assistant"}
         >
           <span className="mascot-body">
-            <Mascot mood={flying ? "happy" : trip === "tug" ? "oops" : lifting ? "talk" : trip === "go" ? "idle" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={carry || lifting || trip === "tug"} />
+            <Mascot mood={flying ? "happy" : trip === "tug" ? "oops" : lifting ? "talk" : trip === "go" ? "idle" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={carry || lifting || trip === "tug"} dragon={dragon} />
           </span>
           <span className="mascot-shadow" aria-hidden="true" />
         </button>
       </div>
+      {show && (
+        <div className={`dragon-stage ${show.phase}`} aria-hidden="true">
+          {(show.phase === "finale" || show.phase === "impact") && <span className="dragon-lines" />}
+          <div className="dragon-fighter" ref={fighterRef}>
+            <div key={show.n} className={`dragon-move${show.pose !== "guard" ? " strike" : ""}`}>
+              <Mascot dragon pose={show.pose} size={230} follow={false} mood={show.pose === "guard" ? "idle" : "talk"} />
+            </div>
+          </div>
+          {show.phase === "impact" && <span className="dragon-shout">HAAA !</span>}
+        </div>
+      )}
       {open && <div className="sheet-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />}
       <aside id="assistant" className={`assistant${open ? " open" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}`} aria-label="Assistant de lecture">
         <span className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <span className="row" style={{ gap: 10 }}>
-            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} hero={hero} evil={evil} buff={buff} />}</span>
-            <strong>{evil ? "La Goutte maléfique" : buff ? "Coach Goutte" : "Mon assistant"}</strong>
+            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} hero={hero} evil={evil} buff={buff} dragon={dragon} />}</span>
+            <strong>{evil ? "La Goutte maléfique" : buff ? "Coach Goutte" : dragon ? "Goutte Dragon" : "Mon assistant"}</strong>
           </span>
           <button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>Fermer</button>
         </div>

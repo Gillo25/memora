@@ -8,6 +8,18 @@ import { useEffect, useId, useRef, useState } from "react";
  * et change d'expression selon son état.
  */
 export type MascotMood = "idle" | "happy" | "talk" | "think" | "sleep" | "surprise" | "oops";
+export type DragonPose = "guard" | "punchL" | "punchR" | "kick" | "highkick";
+
+// « Goutte Dragon » : position des poings (bras) et des pieds (jambes) pour chaque mouvement
+const SHOULDER = { l: [40, 156], r: [160, 156] };
+const HIP = { l: [80, 190], r: [122, 188] };
+const POSES: Record<DragonPose, { la: number[]; ra: number[]; ll: number[]; rl: number[] }> = {
+  guard: { la: [58, 160], ra: [146, 152], ll: [62, 218], rl: [138, 218] },
+  punchL: { la: [-34, 140], ra: [148, 152], ll: [56, 218], rl: [140, 218] },
+  punchR: { la: [54, 162], ra: [236, 138], ll: [60, 218], rl: [144, 218] },
+  kick: { la: [52, 152], ra: [150, 146], ll: [78, 220], rl: [240, 168] },
+  highkick: { la: [-6, 184], ra: [198, 128], ll: [86, 222], rl: [214, -40] },
+};
 
 // Couleurs : goutte normale (bleue) ou « Goutte maléfique » (rouge, noir, violet)
 const BLUE = { b0: "#8be6ff", b1: "#2fb4ff", b2: "#0a6cf0", l0: "#9eeaff", l1: "#1c95f5", cheek: "#7fd6ff", mouth: "#0b4fae", eyeLine: "#3d9cff", shine: "#cfeeff" };
@@ -24,6 +36,8 @@ export default function Mascot({
   evil = false,
   buff = false,
   lift = false,
+  dragon = false,
+  pose = "guard",
 }: {
   mood?: MascotMood;
   size?: number;
@@ -32,6 +46,8 @@ export default function Mascot({
   evil?: boolean;
   buff?: boolean;
   lift?: boolean;
+  dragon?: boolean;
+  pose?: DragonPose;
 }) {
   const id = useId().replace(/:/g, "");
   const root = useRef<SVGSVGElement>(null);
@@ -109,10 +125,16 @@ export default function Mascot({
     hero = false;
     evil = false;
   }
+  if (dragon) {
+    hero = false;
+    evil = false;
+    buff = false;
+  }
   const limb = `url(#${g("l")})`;
+  const P = POSES[pose];
 
   return (
-    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
+    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}${dragon ? ` dragon pose-${pose}` : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
       <defs>
         <radialGradient id={g("b")} cx="38%" cy="30%" r="75%">
           <stop offset="0" stopColor={C.b0} />
@@ -123,6 +145,14 @@ export default function Mascot({
           <stop offset="0" stopColor={C.l0} />
           <stop offset="1" stopColor={C.l1} />
         </radialGradient>
+        <clipPath id={g("c")}>
+          <path d="M100 56 C124 52 138 40 138 24 C138 14 146 10 152 16 C160 26 158 50 144 70 C162 88 170 110 170 136 C170 176 140 200 100 200 C60 200 30 176 30 136 C30 92 62 60 100 56 Z" />
+        </clipPath>
+        <radialGradient id={g("a")} cx="50%" cy="55%" r="50%">
+          <stop offset="0.35" stopColor="#fde047" stopOpacity=".9" />
+          <stop offset="0.7" stopColor="#f97316" stopOpacity=".55" />
+          <stop offset="1" stopColor="#dc2626" stopOpacity="0" />
+        </radialGradient>
       </defs>
 
       <g className="m-all">
@@ -132,6 +162,15 @@ export default function Mascot({
             <path d="M58 120 C46 150 40 180 36 206 C52 200 64 204 76 200 Z" fill="#6d28d9" opacity=".6" />
           </g>
         )}
+        {dragon && (
+          // Aura de flammes orange et or
+          <g className="m-aura">
+            <ellipse cx="100" cy="128" rx="118" ry="112" fill={`url(#${g("a")})`} />
+            <path className="m-flame" d="M30 200 C10 150 30 120 20 80 C44 110 46 60 70 30 C70 70 96 60 100 10 C110 58 128 50 136 18 C140 60 168 70 178 40 C176 90 196 120 172 200 Z" fill="#fb923c" opacity=".35" />
+          </g>
+        )}
+        {!dragon && (
+          <>
         <g className="m-foot m-foot-l"><ellipse cx="80" cy="200" rx="15" ry="11" fill={`url(#${g("l")})`} /></g>
         <g className="m-foot m-foot-r"><ellipse cx="120" cy="200" rx="15" ry="11" fill={`url(#${g("l")})`} /></g>
         {buff ? (
@@ -177,12 +216,15 @@ export default function Mascot({
 
           </>
         )}
+          </>
+        )}
         {evil && (
           <g className="m-horns">
             <path d="M66 84 C58 66 56 50 62 36 C70 50 80 62 88 70 Z" fill="#3b0764" stroke="#a855f7" strokeWidth="3" strokeLinejoin="round" />
             <path d="M112 66 C118 52 126 42 138 38 C136 52 134 64 128 76 Z" fill="#3b0764" stroke="#a855f7" strokeWidth="3" strokeLinejoin="round" />
           </g>
         )}
+        <g transform={dragon && pose === "highkick" ? "rotate(-12 100 200)" : dragon && pose === "kick" ? "rotate(-5 100 200)" : undefined}>
         <g className="m-body">
           <path
             fill={`url(#${g("b")})`}
@@ -192,6 +234,17 @@ export default function Mascot({
           <ellipse cx="150" cy="96" rx="12" ry="6" transform="rotate(30 150 96)" fill="#fff" opacity={evil ? 0.35 : 0.7} />
           <ellipse cx="56" cy="108" rx="4" ry="12" transform="rotate(20 56 108)" fill="#fff" opacity={evil ? 0.25 : 0.45} />
 
+          {dragon && (
+            // Veste de kung-fu noire à boutons dorés, ceinture rouge
+            <g clipPath={`url(#${g("c")})`}>
+              <path d="M20 150 C60 138 140 138 180 150 L180 230 L20 230 Z" fill="#111827" />
+              <path d="M100 142 L100 200" stroke="#facc15" strokeWidth="3" />
+              <path d="M90 154 h20 M90 166 h20 M90 178 h20" stroke="#facc15" strokeWidth="3.5" strokeLinecap="round" />
+              <circle cx="90" cy="154" r="3" fill="#facc15" /><circle cx="90" cy="166" r="3" fill="#facc15" /><circle cx="90" cy="178" r="3" fill="#facc15" />
+              <path d="M20 150 C60 138 140 138 180 150" fill="none" stroke="#facc15" strokeWidth="3" />
+              <path d="M20 186 C60 178 140 178 180 186 L180 196 C140 188 60 188 20 196 Z" fill="#dc2626" />
+            </g>
+          )}
           {buff && (
             // Bandeau de sport et petite goutte d'effort
             <g className="m-band">
@@ -233,7 +286,7 @@ export default function Mascot({
             </g>
           </g>
 
-          {buff && mood !== "sleep" && mood !== "happy" && (
+          {(buff || dragon) && mood !== "sleep" && mood !== "happy" && (
             // Sourcils déterminés
             <path d="M66 112 L90 118 M134 112 L110 118" stroke="#0b4fae" strokeWidth="5" strokeLinecap="round" />
           )}
@@ -266,6 +319,40 @@ export default function Mascot({
             )}
           </g>
         </g>
+        </g>
+
+        {dragon && (
+          // Bras et jambes du combattant (dessinés devant le corps)
+          <g className="m-fighter" transform={pose === "highkick" ? "rotate(-12 100 200)" : pose === "kick" ? "rotate(-5 100 200)" : undefined}>
+            {(["l", "r"] as const).map((side) => {
+              const [hx, hy] = HIP[side];
+              const [fx, fy] = side === "l" ? P.ll : P.rl;
+              return (
+                <g key={`leg-${side}`}>
+                  <path d={`M${hx} ${hy} L${fx} ${fy}`} stroke="#1f2937" strokeWidth="19" strokeLinecap="round" />
+                  <ellipse cx={fx} cy={fy} rx="12" ry="8" fill="#0b0b0f" transform={`rotate(${(Math.atan2(fy - hy, fx - hx) * 180) / Math.PI - 90} ${fx} ${fy})`} />
+                </g>
+              );
+            })}
+            {(["l", "r"] as const).map((side) => {
+              const [sx, sy] = SHOULDER[side];
+              const [fx, fy] = side === "l" ? P.la : P.ra;
+              return (
+                <g key={`arm-${side}`}>
+                  <path d={`M${sx} ${sy} L${fx} ${fy}`} stroke="#111827" strokeWidth="17" strokeLinecap="round" />
+                  <circle cx={fx} cy={fy} r="12" fill={limb} stroke="#fff" strokeWidth="1.5" />
+                </g>
+              );
+            })}
+            {(pose === "punchL" || pose === "punchR" || pose === "kick") && (
+              <g className="m-whoosh" stroke="#fff7ed" strokeWidth="4" strokeLinecap="round" opacity=".9">
+                {pose === "punchL" && <path d="M-58 124 h-22 M-54 140 h-30 M-58 156 h-22" />}
+                {pose === "punchR" && <path d="M260 122 h22 M256 138 h30 M260 154 h22" />}
+                {pose === "kick" && <path d="M266 152 h22 M262 168 h30 M266 184 h22" />}
+              </g>
+            )}
+          </g>
+        )}
 
         {mood === "sleep" && (
           <g className="m-zzz" fill="#3d9cff" fontFamily="var(--font-nunito), sans-serif" fontWeight="800">

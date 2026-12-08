@@ -655,3 +655,6 @@ aside.assistant.buff .msg.assistant { border-left: 3px solid #f97316; }
 @keyframes m-sweat { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(26px); opacity: 0; } }
 @keyframes mascot-squat { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(14px) scale(1.12, .8); } }
 @media (prefers-reduced-motion: reduce) { .mascot-svg.buff *, .mascot-dock.squatting .mascot-body { animation: none !important; } }
+.mascot-dock.traveling { z-index: 70; }
+.mascot-dock.traveling .mascot-body { animation: none; }
+.mascot-dock.traveling .mascot-shadow { opacity: 0; }

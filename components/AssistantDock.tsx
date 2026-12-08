@@ -39,7 +39,9 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
   const [evil, setEvil] = useState(false);
   const [morphing, setMorphing] = useState(false);
   const [buff, setBuff] = useState(false);
-  const [lifting, setLifting] = useState(false);
+  const [lifting, setLifting] = useState(false); // squats
+  const [carry, setCarry] = useState(false); // bras levés : porte le « o »
+  const [trip, setTrip] = useState<"" | "go" | "tug">(""); // en route vers le logo / tire sur le « o »
   const fabRef = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
   const [flying, setFlying] = useState(false);
@@ -206,13 +208,14 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
   }, []);
 
   /**
-   * Séance de sport : la goutte attrape le « o » du logo Memora (en haut à gauche),
-   * fait des squats avec, puis le remet à sa place.
+   * Séance de sport : la goutte traverse l'écran jusqu'au logo Memora (en haut à gauche),
+   * arrache le « o », le ramène dans son coin, fait des squats avec, puis le relance à sa place.
    */
   async function workout(say: (t: string, ms?: number) => void) {
     if (busy.current) return;
     busy.current = true;
     setOpen(false);
+    setTip(null);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const brand = [...document.querySelectorAll<HTMLElement>(".brand span")].find((b) => b.offsetParent && b.textContent === "Memora");
     const node = brand?.firstChild;
@@ -229,48 +232,97 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
     range.setEnd(node, 4);
     const r = range.getBoundingClientRect();
     const cs = getComputedStyle(brand);
-
-    // Un cache de la couleur du fond pour « vider » la place du o, et le o qui s'envole
     const bg = getComputedStyle(brand.closest(".side") ?? document.body).backgroundColor || "#fff";
-    const cover = Object.assign(document.createElement("span"), { className: "o-cover" });
-    Object.assign(cover.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, background: bg });
+
+    // Copie du « o » posée exactement sur l'original (invisible tant qu'il n'est pas arraché)
     const o = Object.assign(document.createElement("span"), { className: "flying-o", textContent: "o" });
     Object.assign(o.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, font: cs.font, color: cs.color, lineHeight: `${r.height}px` });
-    document.body.append(cover, o);
+    const cover = Object.assign(document.createElement("span"), { className: "o-cover" });
+    Object.assign(cover.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, background: bg });
+    document.body.append(o);
 
+    // Décalage entre le haut de la tête de la goutte et la lettre
     const f = fab.getBoundingClientRect();
     const dx = f.left + f.width / 2 - (r.left + r.width / 2);
     const dy = f.top + 6 - (r.top + r.height / 2);
-    const held = `translate(${dx}px, ${dy}px) scale(1.7)`;
-    try {
-      say("Hop ! J'emprunte ton « o »…", 2200);
-      // Vol du logo jusqu'aux bras de la goutte, en arc
-      await o.animate(
-        [
-          { transform: "translate(0, 0) rotate(0) scale(1)" },
-          { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 160}px) rotate(360deg) scale(1.4)`, offset: 0.5 },
-          { transform: held + " rotate(720deg)" },
-        ],
-        { duration: 1100, easing: "cubic-bezier(.45,.05,.4,1)", fill: "forwards" },
-      ).finished;
+    // Trajet en sautillant : 7 petits bonds
+    const hops = (from: number, to: number, extraY = 0) =>
+      Array.from({ length: 8 }, (_, i) => {
+        const t = from + ((to - from) * i) / 7;
+        const lift = i % 2 ? -26 : 0;
+        return { x: -dx * t, y: -dy * t + lift + extraY };
+      });
+    const fabFrames = (pts: { x: number; y: number }[]) => pts.map((p) => ({ transform: `translate(${p.x}px, ${p.y}px)` }));
+    const held = (x: number, y: number) => `translate(${x + dx}px, ${y + dy - 10}px) scale(1.7)`;
 
-      // Squats : le o monte et descend avec la goutte
+    try {
+      say("Attends, je reviens…", 1500);
+      await new Promise((res) => setTimeout(res, 700));
+      setTip(null);
+
+      // 1. La goutte traverse l'écran jusqu'au logo
+      setTrip("go");
+      await fab.animate(fabFrames(hops(0, 1)), { duration: 1500, easing: "linear", fill: "forwards" }).finished;
+
+      // 2. Elle tire sur le « o » qui résiste… puis l'arrache
+      setTrip("tug");
+      const base = `translate(${-dx}px, ${-dy}px)`;
+      const pull = `translate(${-dx + 10}px, ${-dy + 8}px)`;
+      await Promise.all([
+        fab.animate([{ transform: base }, { transform: pull }, { transform: base }], { duration: 300, iterations: 3, fill: "forwards" }).finished,
+        o.animate(
+          [{ transform: "rotate(0)" }, { transform: "translate(3px, 2px) rotate(-14deg)" }, { transform: "translate(-2px, 1px) rotate(10deg)" }, { transform: "rotate(0)" }],
+          { duration: 300, iterations: 3, fill: "forwards" },
+        ).finished,
+      ]);
+      document.body.append(cover);
+      o.style.zIndex = "61";
+      setCarry(true);
+      await o.animate([{ transform: "translate(0, 0) scale(1)" }, { transform: "translate(6px, -22px) scale(1.9) rotate(20deg)" }, { transform: held(-dx, -dy) }], {
+        duration: 420,
+        easing: "ease-out",
+        fill: "forwards",
+      }).finished;
+      setTrip("");
+
+      // 3. Retour dans son coin en portant le « o » au-dessus de la tête
+      const back = hops(1, 0);
+      await Promise.all([
+        fab.animate(fabFrames(back), { duration: 1500, easing: "linear", fill: "forwards" }).finished,
+        o.animate(back.map((p) => ({ transform: held(p.x, p.y) })), { duration: 1500, easing: "linear", fill: "forwards" }).finished,
+      ]);
+      fab.getAnimations().forEach((a) => a.cancel());
+
+      // 4. Squats : le « o » monte et descend avec la goutte
       setLifting(true);
       for (let i = 1; i <= REPS; i++) setTimeout(() => setTip(`${i} !`), (i - 0.5) * REP_MS);
-      await o.animate(
-        [{ transform: held }, { transform: `translate(${dx}px, ${dy + 18}px) scale(1.7)` }, { transform: held }],
-        { duration: REP_MS, iterations: REPS, easing: "ease-in-out", fill: "forwards" },
-      ).finished;
+      await o.animate([{ transform: held(0, 0) }, { transform: held(0, 18) }, { transform: held(0, 0) }], {
+        duration: REP_MS,
+        iterations: REPS,
+        easing: "ease-in-out",
+        fill: "forwards",
+      }).finished;
       setLifting(false);
-      say("Et toi ? Une page de plus, on y va !", 4500);
+      setCarry(false);
+      say("Et toi ? Une page de plus, on y va ! Tiens, je te le rends.", 4500);
 
-      // Retour du o à sa place
-      await o.animate([{ transform: held }, { transform: "translate(0, 0) scale(1)" }], { duration: 800, easing: "cubic-bezier(.3,.7,.3,1)", fill: "forwards" }).finished;
+      // 5. Il relance le « o » dans le logo
+      await o.animate(
+        [
+          { transform: held(0, 0) },
+          { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 140}px) rotate(-360deg) scale(1.3)`, offset: 0.5 },
+          { transform: "translate(0, 0) rotate(-720deg) scale(1)" },
+        ],
+        { duration: 1000, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" },
+      ).finished;
     } catch {
       // animation interrompue (changement de page) : on nettoie quand même
     } finally {
+      fab.getAnimations().forEach((a) => a.cancel());
       cover.remove();
       o.remove();
+      setTrip("");
+      setCarry(false);
       setLifting(false);
       busy.current = false;
     }
@@ -317,7 +369,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   return (
     <>
-      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}`} hidden={open}>
+      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}`} hidden={open}>
         {flying && (
           <span className="hero-sparkles" aria-hidden="true">
             {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ ["--i" as string]: i } as React.CSSProperties} />)}
@@ -344,7 +396,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
           title={evil ? "La Goutte maléfique" : "Mon assistant"}
         >
           <span className="mascot-body">
-            <Mascot mood={flying ? "happy" : lifting ? "talk" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={lifting} />
+            <Mascot mood={flying ? "happy" : trip === "tug" ? "oops" : lifting ? "talk" : trip === "go" ? "idle" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={carry || lifting || trip === "tug"} />
           </span>
           <span className="mascot-shadow" aria-hidden="true" />
         </button>

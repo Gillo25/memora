@@ -22,6 +22,7 @@ const COMBO: [DragonPose, number][] = [
   ["guard", 380], ["punchL", 170], ["guard", 110], ["punchR", 170], ["guard", 110], ["punchL", 150], ["punchR", 150],
   ["guard", 160], ["kick", 280], ["guard", 140], ["punchR", 150], ["punchL", 150], ["kick", 260], ["guard", 420],
 ];
+const OLD_TIPS = ["De mon temps, les livres étaient en papier !", "Aïe, mon dos… Allez, on lit un chapitre ?", "Quand j'étais jeune, on cherchait dans le dictionnaire !", "Approche, que je te raconte une histoire…"];
 const REPS = 5;
 const REP_MS = 700;
 const EVIL_TIPS = ["Mwahaha… tu as besoin de moi ?", "Clique, si tu l'oses…", "Je connais tous tes livres. TOUS.", "Encore un devoir ? Excellent…"];
@@ -49,6 +50,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
   const [lifting, setLifting] = useState(false); // squats
   const [carry, setCarry] = useState(false); // bras levés : porte le « o »
   const [dragon, setDragon] = useState(false);
+  const [old, setOld] = useState(false); // mode « retro » (calque noir et blanc géré par RetroMode)
   const [show, setShow] = useState<null | { pose: DragonPose; phase: "enter" | "combo" | "finale" | "impact" | "exit"; n: number }>(null);
   const fighterRef = useRef<HTMLDivElement>(null);
   const [trip, setTrip] = useState<"" | "go" | "tug">(""); // en route vers le logo / tire sur le « o »
@@ -135,8 +137,44 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   // Prévient le chat (message d'accueil et ton de l'IA) quand la goutte change de personnage
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("memora:persona", { detail: evil ? "evil" : buff ? "buff" : dragon ? "dragon" : null }));
-  }, [evil, buff, dragon]);
+    window.dispatchEvent(new CustomEvent("memora:persona", { detail: old ? "old" : evil ? "evil" : buff ? "buff" : dragon ? "dragon" : null }));
+    // Une transformation de la goutte éteint le mode rétro
+    if (evil || buff || dragon || hero) window.dispatchEvent(new Event("memora:retro-off"));
+  }, [evil, buff, dragon, hero, old]);
+
+  // Mode rétro (taper « retro ») : la goutte devient vieille et grise, les autres déguisements s'enlèvent
+  useEffect(() => {
+    try {
+      setOld(sessionStorage.getItem("memora_retro") === "1");
+    } catch {}
+    const on = (e: Event) => {
+      const v = !!(e as CustomEvent<boolean>).detail;
+      setOld(v);
+      if (!v) return;
+      setHero(false);
+      setEvil(false);
+      setBuff(false);
+      setDragon(false);
+      try {
+        for (const k of ["memora_hero", "memora_evil", "memora_buff", "memora_dragon"]) sessionStorage.setItem(k, "0");
+      } catch {}
+      setTip("Hein ? Qu'est-ce que tu dis ? … Ah, bonjour petit !");
+      setTimeout(() => setTip(null), 4500);
+    };
+    window.addEventListener("memora:retro", on);
+    return () => window.removeEventListener("memora:retro", on);
+  }, []);
+
+  // Bulles du papy
+  useEffect(() => {
+    if (!old) return;
+    const id = setInterval(() => {
+      if (used.current || busy.current) return;
+      setTip(OLD_TIPS[Math.floor(Math.random() * OLD_TIPS.length)]);
+      setTimeout(() => setTip(null), 5000);
+    }, 25000);
+    return () => clearInterval(id);
+  }, [old]);
 
   // Easter eggs :
   // ↑ ↑ ↓ ↓ ← → ← → : « Super Goutte » ; → ← → ← ↓ ↓ ↑ ↑ : « Goutte maléfique ». Le même code la remet normale.
@@ -469,7 +507,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   return (
     <>
-      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}${dragon ? " dragon" : ""}`} hidden={open || !!show}>
+      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}${dragon ? " dragon" : ""}${old ? " old" : ""}`} hidden={open || !!show}>
         {flying && (
           <span className="hero-sparkles" aria-hidden="true">
             {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ ["--i" as string]: i } as React.CSSProperties} />)}
@@ -496,7 +534,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
           title={evil ? "La Goutte maléfique" : "Mon assistant"}
         >
           <span className="mascot-body">
-            <Mascot mood={flying ? "happy" : trip === "tug" ? "oops" : lifting ? "talk" : trip === "go" ? "idle" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={carry || lifting || trip === "tug"} dragon={dragon} />
+            <Mascot mood={flying ? "happy" : trip === "tug" ? "oops" : lifting ? "talk" : trip === "go" ? "idle" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={carry || lifting || trip === "tug"} dragon={dragon} old={old} />
           </span>
           <span className="mascot-shadow" aria-hidden="true" />
         </button>
@@ -517,8 +555,8 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
         <span className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <span className="row" style={{ gap: 10 }}>
-            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} hero={hero} evil={evil} buff={buff} dragon={dragon} />}</span>
-            <strong>{evil ? "La Goutte maléfique" : buff ? "Coach Goutte" : dragon ? "Goutte Dragon" : "Mon assistant"}</strong>
+            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} hero={hero} evil={evil} buff={buff} dragon={dragon} old={old} />}</span>
+            <strong>{old ? "Papy Goutte" : evil ? "La Goutte maléfique" : buff ? "Coach Goutte" : dragon ? "Goutte Dragon" : "Mon assistant"}</strong>
           </span>
           <button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>Fermer</button>
         </div>

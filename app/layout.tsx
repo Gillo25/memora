@@ -6,6 +6,7 @@ import "@fontsource/atkinson-hyperlegible/400.css";
 import "@fontsource/atkinson-hyperlegible/700.css";
 import "@fontsource/atkinson-hyperlegible/400-italic.css";
 import "./globals.css";
+import RetroMode from "@/components/RetroMode";
 
 export const metadata: Metadata = {
   title: "Memora — la bibliothèque qui apprend à chercher",
@@ -16,7 +17,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
-      <body>{children}</body>
+      <body>
+        <RetroMode />{children}</body>
     </html>
   );
 }

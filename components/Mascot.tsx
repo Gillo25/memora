@@ -23,6 +23,7 @@ const POSES: Record<DragonPose, { la: number[]; ra: number[]; ll: number[]; rl: 
 
 // Couleurs : goutte normale (bleue) ou « Goutte maléfique » (rouge, noir, violet)
 const BLUE = { b0: "#8be6ff", b1: "#2fb4ff", b2: "#0a6cf0", l0: "#9eeaff", l1: "#1c95f5", cheek: "#7fd6ff", mouth: "#0b4fae", eyeLine: "#3d9cff", shine: "#cfeeff" };
+const OLD = { b0: "#f3f4f6", b1: "#a8b0bb", b2: "#4b5563", l0: "#e5e7eb", l1: "#6b7280", cheek: "#d1d5db", mouth: "#374151", eyeLine: "#6b7280", shine: "#f9fafb" };
 const EVIL = { b0: "#ff6b81", b1: "#c0123c", b2: "#2a0a2e", l0: "#a855f7", l1: "#3b0764", cheek: "#a21caf", mouth: "#1a0012", eyeLine: "#ff2d55", shine: "#ff8fa3" };
 
 /**
@@ -38,6 +39,7 @@ export default function Mascot({
   lift = false,
   dragon = false,
   pose = "guard",
+  old = false,
 }: {
   mood?: MascotMood;
   size?: number;
@@ -48,6 +50,7 @@ export default function Mascot({
   lift?: boolean;
   dragon?: boolean;
   pose?: DragonPose;
+  old?: boolean; // « Goutte rétro » : grise, vieille, avec une canne
 }) {
   const id = useId().replace(/:/g, "");
   const root = useRef<SVGSVGElement>(null);
@@ -119,7 +122,13 @@ export default function Mascot({
 
   const closed = blink && (mood === "idle" || mood === "talk" || mood === "surprise" || mood === "oops");
   const g = (n: string) => `m${id}${n}`;
-  const C = evil ? EVIL : BLUE;
+  if (old) {
+    hero = false;
+    evil = false;
+    buff = false;
+    dragon = false;
+  }
+  const C = old ? OLD : evil ? EVIL : BLUE;
   if (evil) hero = false;
   if (buff) {
     hero = false;
@@ -134,7 +143,7 @@ export default function Mascot({
   const P = POSES[pose];
 
   return (
-    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}${dragon ? ` dragon pose-${pose}` : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
+    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}${dragon ? ` dragon pose-${pose}` : ""}${old ? " old" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
       <defs>
         <radialGradient id={g("b")} cx="38%" cy="30%" r="75%">
           <stop offset="0" stopColor={C.b0} />
@@ -261,6 +270,10 @@ export default function Mascot({
             {hero && <path d="M100 168 l4.4 8.9 9.8 1.4 -7.1 6.9 1.7 9.8 -8.8 -4.6 -8.8 4.6 1.7 -9.8 -7.1 -6.9 9.8 -1.4 Z" fill="#facc15" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />}
             <ellipse className="m-cheek" cx="62" cy="150" rx="14" ry="10" fill={C.cheek} opacity=".55" />
             <ellipse className="m-cheek" cx="138" cy="150" rx="14" ry="10" fill={C.cheek} opacity=".55" />
+            {old && (
+              // Grosse moustache blanche
+              <path d="M78 158 C86 148 96 150 100 156 C104 150 114 148 122 158 C114 164 106 162 100 160 C94 162 86 164 78 158 Z" fill="#f9fafb" stroke="#9ca3af" strokeWidth="1.5" />
+            )}
             <g className="m-mouth">
               {evil && mood !== "talk" && mood !== "sleep" && mood !== "surprise" ? (
                 // Sourire en coin avec deux petits crocs
@@ -286,6 +299,15 @@ export default function Mascot({
             </g>
           </g>
 
+          {old && (
+            // Lunettes rondes et sourcils broussailleux
+            <g className="m-specs">
+              <path d="M64 108 C70 100 84 100 92 106 M108 106 C116 100 130 100 136 108" fill="none" stroke="#f9fafb" strokeWidth="6" strokeLinecap="round" />
+              <circle cx="80" cy="128" r="17" fill="none" stroke="#1f2937" strokeWidth="3.5" />
+              <circle cx="120" cy="128" r="17" fill="none" stroke="#1f2937" strokeWidth="3.5" />
+              <path d="M97 128 Q100 124 103 128 M63 126 L48 120 M137 126 L152 120" fill="none" stroke="#1f2937" strokeWidth="3" strokeLinecap="round" />
+            </g>
+          )}
           {(buff || dragon) && mood !== "sleep" && mood !== "happy" && (
             // Sourcils déterminés
             <path d="M66 112 L90 118 M134 112 L110 118" stroke="#0b4fae" strokeWidth="5" strokeLinecap="round" />
@@ -354,6 +376,13 @@ export default function Mascot({
           </g>
         )}
 
+        {old && (
+          // Canne en bois tenue dans la main droite
+          <g className="m-cane">
+            <path d="M178 218 L170 150 C168 134 152 130 148 140" fill="none" stroke="#5b4636" strokeWidth="7" strokeLinecap="round" />
+            <ellipse cx="170" cy="152" rx="12" ry="10" fill={limb} />
+          </g>
+        )}
         {mood === "sleep" && (
           <g className="m-zzz" fill="#3d9cff" fontFamily="var(--font-nunito), sans-serif" fontWeight="800">
             <text x="150" y="70" fontSize="18">z</text>

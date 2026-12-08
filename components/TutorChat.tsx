@@ -10,19 +10,21 @@ type Props = { source?: string; page?: string; title?: string; level: "primaire"
 
 export default function TutorChat({ source, page, title, level, suggestions }: Props) {
   // Easter eggs : « Goutte maléfique » (ton de méchant) ou « Goutte musclée » (ton de coach). Même aide.
-  const [persona, setPersona] = useState<"evil" | "buff" | "dragon" | null>(null);
+  const [persona, setPersona] = useState<"evil" | "buff" | "dragon" | "old" | null>(null);
   useEffect(() => {
     try {
       setPersona(
-        sessionStorage.getItem("memora_evil") === "1" ? "evil" : sessionStorage.getItem("memora_buff") === "1" ? "buff" : sessionStorage.getItem("memora_dragon") === "1" ? "dragon" : null,
+        sessionStorage.getItem("memora_retro") === "1" ? "old" : sessionStorage.getItem("memora_evil") === "1" ? "evil" : sessionStorage.getItem("memora_buff") === "1" ? "buff" : sessionStorage.getItem("memora_dragon") === "1" ? "dragon" : null,
       );
     } catch {}
-    const on = (e: Event) => setPersona((e as CustomEvent<"evil" | "buff" | "dragon" | null>).detail);
+    const on = (e: Event) => setPersona((e as CustomEvent<"evil" | "buff" | "dragon" | "old" | null>).detail);
     window.addEventListener("memora:persona", on);
     return () => window.removeEventListener("memora:persona", on);
   }, []);
   const evil = persona === "evil";
-  const greeting = persona === "dragon"
+  const greeting = persona === "old"
+    ? `Ah, bonjour petit ! Approche, approche… Papy Goutte connaît ${title ? `« ${title} » comme sa poche` : "tous ces livres depuis des lustres"}. Pose ta question, mais parle fort, hein ! Et comme dans le temps : je t'aide à chercher, je ne fais pas le travail à ta place.`
+    : persona === "dragon"
     ? `Salut, jeune lecteur. La Goutte Dragon t'écoute. ${title ? `« ${title} » est ton terrain d'entraînement` : "Chaque livre est un terrain d'entraînement"} : pose ta question, je te montre le chemin, mais c'est toi qui fais le dernier pas.`
     : persona === "buff"
     ? `Salut champion ! Coach Goutte au rapport ! ${title ? `Aujourd'hui, on s'entraîne sur « ${title} »` : "Aujourd'hui, on entraîne ton cerveau"}. Pose ta question : je ne fais pas l'exercice à ta place, mais je te pousse jusqu'à la ligne d'arrivée !`
@@ -62,7 +64,7 @@ export default function TutorChat({ source, page, title, level, suggestions }: P
     setInput("");
     const history: Msg[] = [...messages, { role: "user", content: q }];
     setMessages([...history, { role: "assistant", content: "" }]);
-    const res = await run("/api/tuteur", { source, page, level, messages: history, persona: evil ? "mechante" : persona === "buff" ? "coach" : persona === "dragon" ? "maitre" : undefined }, (full) => {
+    const res = await run("/api/tuteur", { source, page, level, messages: history, persona: persona === "old" ? "ancien" : evil ? "mechante" : persona === "buff" ? "coach" : persona === "dragon" ? "maitre" : undefined }, (full) => {
       setMessages([...history, { role: "assistant", content: full }]);
     });
     if (!res.ok) {

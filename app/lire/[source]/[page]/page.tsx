@@ -10,6 +10,7 @@ import { getArticle, isSource, SOURCES } from "@/lib/sources";
 import { homeFor } from "@/lib/users";
 import { getCoverCredit } from "@/lib/covers";
 import { readingSuggestions } from "@/lib/assistant";
+import { CATALOG } from "@/lib/catalog";
 
 export default async function LirePage({ params }: { params: Promise<{ source: string; page: string }> }) {
   const user = await requireUser();
@@ -103,7 +104,7 @@ export default async function LirePage({ params }: { params: Promise<{ source: s
               page={article.page}
               title={article.title}
               level={level}
-              suggestions={readingSuggestions(article.title, article.blocks.filter((b) => b.type === "h2").map((b) => b.text))}
+              suggestions={readingSuggestions(CATALOG.find((b) => b.page === article.page)?.title ?? article.title, article.blocks.filter((b) => b.type === "h2").map((b) => b.text))}
             />
           </AssistantDock>
         )}

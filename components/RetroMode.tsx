@@ -2,47 +2,50 @@
 
 import { useEffect, useState } from "react";
 
-const WORD = "retro";
+type Mode = "retro" | "futur" | null;
+const WORDS: Exclude<Mode, null>[] = ["retro", "futur"];
 
 /**
- * Easter egg « retro » : taper « retro » (hors d'un champ de texte) fait passer tout le site
- * en noir et blanc, façon vieille télévision. Le même mot remet les couleurs.
- * Le filtre est un calque posé au-dessus de la page (il ne bloque pas les clics).
+ * Easter eggs de thème, sur tout le site (taper le mot hors d'un champ de texte) :
+ * - « retro » : noir et blanc façon vieille télévision ;
+ * - « futur » : ville cyberpunk de nuit, néons partout.
+ * Retaper le même mot remet le site normal. Les deux modes s'excluent.
  */
 export default function RetroMode() {
-  const [on, setOn] = useState(false);
+  const [mode, setMode] = useState<Mode>(null);
   const [boot, setBoot] = useState(false);
 
   useEffect(() => {
+    let current: Mode = null;
     try {
-      setOn(sessionStorage.getItem("memora_retro") === "1");
+      const saved = sessionStorage.getItem("memora_theme");
+      current = saved === "retro" || saved === "futur" ? saved : null;
+      setMode(current);
     } catch {}
-    const set = (v: boolean, anim = true) => {
-      setOn(v);
+    const set = (m: Mode, anim = true) => {
+      current = m;
+      setMode(m);
       try {
-        sessionStorage.setItem("memora_retro", v ? "1" : "0");
+        sessionStorage.setItem("memora_theme", m ?? "");
       } catch {}
-      if (v && anim) {
+      if (m && anim) {
         setBoot(true);
         setTimeout(() => setBoot(false), 1100);
       }
-      window.dispatchEvent(new CustomEvent("memora:retro", { detail: v }));
+      window.dispatchEvent(new CustomEvent("memora:theme", { detail: m }));
     };
     let typed = "";
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
-      typed = (typed + (e.key.length === 1 ? e.key.toLowerCase() : " ")).slice(-WORD.length);
-      if (typed === WORD) {
-        typed = "";
-        setOn((cur) => {
-          setTimeout(() => set(!cur), 0);
-          return cur;
-        });
-      }
+      typed = (typed + (e.key.length === 1 ? e.key.toLowerCase() : " ")).slice(-8);
+      const word = WORDS.find((w) => typed.endsWith(w));
+      if (!word) return;
+      typed = "";
+      set(current === word ? null : word);
     };
-    // Une autre transformation de la goutte éteint le mode rétro
-    const off = () => set(false, false);
+    // Une autre transformation de la goutte remet le site normal
+    const off = () => current && set(null, false);
     window.addEventListener("keydown", onKey);
     window.addEventListener("memora:retro-off", off);
     return () => {
@@ -52,13 +55,79 @@ export default function RetroMode() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("retro", on);
-  }, [on]);
+    document.documentElement.classList.toggle("retro", mode === "retro");
+    document.documentElement.classList.toggle("futur", mode === "futur");
+  }, [mode]);
 
-  if (!on) return null;
+  if (mode === "retro") {
+    return (
+      <div className={boot ? "retro-tv boot" : "retro-tv"} aria-hidden="true">
+        <span className="retro-noise" />
+      </div>
+    );
+  }
+  if (mode === "futur") {
+    return (
+      <>
+        <div className="futur-city" aria-hidden="true">
+          <City />
+        </div>
+        <div className={boot ? "futur-fx glitch" : "futur-fx"} aria-hidden="true" />
+      </>
+    );
+  }
+  return null;
+}
+
+/** Silhouette de ville cyberpunk : immeubles, fenêtres allumées, enseignes néon. */
+function City() {
+  // Immeubles : [x, largeur, hauteur, couleur de néon]
+  const back: [number, number, number][] = [
+    [0, 90, 260], [80, 70, 330], [140, 110, 220], [240, 60, 380], [290, 120, 280], [400, 80, 350], [470, 140, 240],
+    [600, 70, 400], [660, 110, 300], [760, 90, 360], [840, 130, 250], [960, 70, 420], [1020, 120, 290], [1130, 90, 340],
+    [1210, 140, 260], [1340, 80, 390], [1410, 120, 300], [1520, 100, 350], [1610, 140, 270], [1740, 80, 380], [1810, 110, 290],
+  ];
+  const front: [number, number, number, string][] = [
+    [20, 120, 170, "#ff2bd6"], [150, 90, 230, "#00e5ff"], [250, 140, 150, "#a855f7"], [400, 100, 260, "#ff2bd6"],
+    [510, 150, 180, "#00e5ff"], [670, 90, 240, "#facc15"], [770, 160, 160, "#ff2bd6"], [940, 110, 280, "#00e5ff"],
+    [1060, 140, 190, "#a855f7"], [1210, 100, 250, "#ff2bd6"], [1320, 150, 170, "#00e5ff"], [1480, 110, 270, "#facc15"],
+    [1600, 140, 180, "#ff2bd6"], [1750, 120, 230, "#00e5ff"],
+  ];
   return (
-    <div className={boot ? "retro-tv boot" : "retro-tv"} aria-hidden="true">
-      <span className="retro-noise" />
-    </div>
+    <svg viewBox="0 0 1920 520" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
+      <defs>
+        <pattern id="fwin" width="18" height="22" patternUnits="userSpaceOnUse">
+          <rect x="4" y="5" width="7" height="9" fill="#7df9ff" opacity=".55" />
+        </pattern>
+        <pattern id="fwin2" width="22" height="26" patternUnits="userSpaceOnUse">
+          <rect x="5" y="6" width="9" height="11" fill="#ff8be8" opacity=".5" />
+          <rect x="5" y="6" width="9" height="11" fill="#000" opacity=".35" transform="translate(11 0)" />
+        </pattern>
+        <linearGradient id="fglow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ff2bd6" stopOpacity="0" />
+          <stop offset="1" stopColor="#ff2bd6" stopOpacity=".35" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="300" width="1920" height="220" fill="url(#fglow)" />
+      <g fill="#120f2e">
+        {back.map(([x, w, h], i) => (
+          <g key={i}>
+            <rect x={x} y={520 - h} width={w} height={h} />
+            <rect x={x + 6} y={530 - h} width={w - 12} height={h - 30} fill="url(#fwin)" opacity=".35" />
+          </g>
+        ))}
+      </g>
+      <g>
+        {front.map(([x, w, h, c], i) => (
+          <g key={i}>
+            <rect x={x} y={520 - h} width={w} height={h} fill="#08071a" stroke={c} strokeOpacity=".55" strokeWidth="2" />
+            <rect x={x + 8} y={534 - h} width={w - 16} height={h - 40} fill={i % 2 ? "url(#fwin2)" : "url(#fwin)"} opacity=".7" />
+            {i % 3 === 0 && <rect className="f-sign" x={x + w / 2 - 22} y={540 - h} width="44" height="12" rx="3" fill={c} style={{ animationDelay: `${(i % 5) * 0.7}s` }} />}
+            {i % 4 === 1 && <path d={`M${x + w / 2} ${520 - h} v-34`} stroke={c} strokeWidth="2" />}
+            {i % 4 === 1 && <circle className="f-blink" cx={x + w / 2} cy={486 - h} r="4" fill="#ff3b3b" />}
+          </g>
+        ))}
+      </g>
+    </svg>
   );
 }

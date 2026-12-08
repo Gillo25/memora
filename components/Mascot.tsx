@@ -24,6 +24,7 @@ const POSES: Record<DragonPose, { la: number[]; ra: number[]; ll: number[]; rl: 
 // Couleurs : goutte normale (bleue) ou « Goutte maléfique » (rouge, noir, violet)
 const BLUE = { b0: "#8be6ff", b1: "#2fb4ff", b2: "#0a6cf0", l0: "#9eeaff", l1: "#1c95f5", cheek: "#7fd6ff", mouth: "#0b4fae", eyeLine: "#3d9cff", shine: "#cfeeff" };
 const OLD = { b0: "#f3f4f6", b1: "#a8b0bb", b2: "#4b5563", l0: "#e5e7eb", l1: "#6b7280", cheek: "#d1d5db", mouth: "#374151", eyeLine: "#6b7280", shine: "#f9fafb" };
+const ROBOT = { b0: "#f1f5f9", b1: "#94a3b8", b2: "#1e293b", l0: "#cbd5e1", l1: "#475569", cheek: "#22d3ee", mouth: "#0f172a", eyeLine: "#22d3ee", shine: "#a5f3fc" };
 const EVIL = { b0: "#ff6b81", b1: "#c0123c", b2: "#2a0a2e", l0: "#a855f7", l1: "#3b0764", cheek: "#a21caf", mouth: "#1a0012", eyeLine: "#ff2d55", shine: "#ff8fa3" };
 
 /**
@@ -40,6 +41,7 @@ export default function Mascot({
   dragon = false,
   pose = "guard",
   old = false,
+  robot = false,
 }: {
   mood?: MascotMood;
   size?: number;
@@ -51,6 +53,7 @@ export default function Mascot({
   dragon?: boolean;
   pose?: DragonPose;
   old?: boolean; // « Goutte rétro » : grise, vieille, avec une canne
+  robot?: boolean; // « Goutte du futur » : robot métallique à visière lumineuse
 }) {
   const id = useId().replace(/:/g, "");
   const root = useRef<SVGSVGElement>(null);
@@ -122,13 +125,14 @@ export default function Mascot({
 
   const closed = blink && (mood === "idle" || mood === "talk" || mood === "surprise" || mood === "oops");
   const g = (n: string) => `m${id}${n}`;
-  if (old) {
+  if (robot) old = false;
+  if (old || robot) {
     hero = false;
     evil = false;
     buff = false;
     dragon = false;
   }
-  const C = old ? OLD : evil ? EVIL : BLUE;
+  const C = robot ? ROBOT : old ? OLD : evil ? EVIL : BLUE;
   if (evil) hero = false;
   if (buff) {
     hero = false;
@@ -143,7 +147,7 @@ export default function Mascot({
   const P = POSES[pose];
 
   return (
-    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}${dragon ? ` dragon pose-${pose}` : ""}${old ? " old" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
+    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}${dragon ? ` dragon pose-${pose}` : ""}${old ? " old" : ""}${robot ? " robot" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
       <defs>
         <radialGradient id={g("b")} cx="38%" cy="30%" r="75%">
           <stop offset="0" stopColor={C.b0} />
@@ -233,6 +237,13 @@ export default function Mascot({
             <path d="M112 66 C118 52 126 42 138 38 C136 52 134 64 128 76 Z" fill="#3b0764" stroke="#a855f7" strokeWidth="3" strokeLinejoin="round" />
           </g>
         )}
+        {robot && (
+          // Antenne avec lumière qui clignote
+          <g className="m-antenna">
+            <path d="M100 58 L100 26" stroke="#64748b" strokeWidth="5" strokeLinecap="round" />
+            <circle className="m-antenna-led" cx="100" cy="22" r="8" fill="#ff2bd6" />
+          </g>
+        )}
         <g transform={dragon && pose === "highkick" ? "rotate(-12 100 200)" : dragon && pose === "kick" ? "rotate(-5 100 200)" : undefined}>
         <g className="m-body">
           <path
@@ -252,6 +263,19 @@ export default function Mascot({
               <circle cx="90" cy="154" r="3" fill="#facc15" /><circle cx="90" cy="166" r="3" fill="#facc15" /><circle cx="90" cy="178" r="3" fill="#facc15" />
               <path d="M20 150 C60 138 140 138 180 150" fill="none" stroke="#facc15" strokeWidth="3" />
               <path d="M20 186 C60 178 140 178 180 186 L180 196 C140 188 60 188 20 196 Z" fill="#dc2626" />
+            </g>
+          )}
+          {robot && (
+            // Plaques de métal, rivets et panneau lumineux sur le ventre
+            <g clipPath={`url(#${g("c")})`}>
+              <path d="M20 168 C60 160 140 160 180 168" fill="none" stroke="#475569" strokeWidth="2.5" />
+              <path d="M40 96 C70 88 130 88 160 96" fill="none" stroke="#475569" strokeWidth="2" opacity=".7" />
+              <rect x="84" y="172" width="32" height="16" rx="4" fill="#0f172a" stroke="#22d3ee" strokeWidth="2" />
+              <rect className="m-panel-led" x="89" y="177" width="7" height="6" rx="1" fill="#22d3ee" />
+              <rect className="m-panel-led m2" x="104" y="177" width="7" height="6" rx="1" fill="#ff2bd6" />
+              {[[48, 150], [152, 150], [62, 178], [138, 178]].map(([x, y]) => (
+                <circle key={`${x}-${y}`} cx={x} cy={y} r="3" fill="#cbd5e1" stroke="#475569" strokeWidth="1" />
+              ))}
             </g>
           )}
           {buff && (
@@ -275,7 +299,14 @@ export default function Mascot({
               <path d="M78 158 C86 148 96 150 100 156 C104 150 114 148 122 158 C114 164 106 162 100 160 C94 162 86 164 78 158 Z" fill="#f9fafb" stroke="#9ca3af" strokeWidth="1.5" />
             )}
             <g className="m-mouth">
-              {evil && mood !== "talk" && mood !== "sleep" && mood !== "surprise" ? (
+              {robot ? (
+                // Bouche : barre de LED (égaliseur quand elle parle)
+                <g className={mood === "talk" ? "m-eq talking" : "m-eq"} fill="#22d3ee">
+                  {[0, 1, 2, 3, 4].map((k) => (
+                    <rect key={k} className="m-eq-bar" x={84 + k * 7} y="156" width="5" height="8" rx="1.5" style={{ animationDelay: `${k * 0.07}s` }} />
+                  ))}
+                </g>
+              ) : evil && mood !== "talk" && mood !== "sleep" && mood !== "surprise" ? (
                 // Sourire en coin avec deux petits crocs
                 <g>
                   <path d="M80 150 Q100 172 122 148 Q102 160 80 150 Z" fill={C.mouth} stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
@@ -316,8 +347,27 @@ export default function Mascot({
             // Sourcils froncés : regard de méchant
             <path className="m-brows" d="M62 106 L92 118 M138 106 L108 118" stroke="#1a0012" strokeWidth="7" strokeLinecap="round" />
           )}
+          {robot && (
+            // Visière noire en verre
+            <rect x="54" y="106" width="92" height="44" rx="20" fill="#0b1020" stroke="#22d3ee" strokeWidth="3" />
+          )}
           <g ref={eyes}>
-            {mood === "happy" ? (
+            {robot ? (
+              // Yeux LED : deux traits lumineux (fermés quand la goutte cligne)
+              <g className="m-led-eyes">
+                {mood === "happy" ? (
+                  <g fill="none" stroke="#22d3ee" strokeWidth="5" strokeLinecap="round">
+                    <path d="M70 132 Q80 120 90 132" />
+                    <path d="M110 132 Q120 120 130 132" />
+                  </g>
+                ) : (
+                  <g fill="#22d3ee">
+                    <rect x="70" y={closed ? 127 : 118} width="20" height={closed ? 3 : 20} rx="4" />
+                    <rect x="110" y={closed ? 127 : 118} width="20" height={closed ? 3 : 20} rx="4" />
+                  </g>
+                )}
+              </g>
+            ) : mood === "happy" ? (
               <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round">
                 <path d="M70 130 Q80 116 90 130" />
                 <path d="M110 130 Q120 116 130 130" />

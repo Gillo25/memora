@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-type Mode = "retro" | "futur" | null;
-const WORDS: Exclude<Mode, null>[] = ["retro", "futur"];
+type Mode = "retro" | "futur" | "noel" | null;
+const WORDS: Exclude<Mode, null>[] = ["retro", "futur", "noel"];
 
 /**
  * Easter eggs de thème, sur tout le site (taper le mot hors d'un champ de texte) :
  * - « retro » : noir et blanc façon vieille télévision ;
- * - « futur » : ville cyberpunk de nuit, néons partout.
+ * - « futur » : ville cyberpunk de nuit, néons partout ;
+ * - « noel » : neige qui tombe, guirlande lumineuse, neige sur les cartes (la goutte part en traîneau).
  * Retaper le même mot remet le site normal. Les deux modes s'excluent.
  */
 export default function RetroMode() {
@@ -19,7 +20,7 @@ export default function RetroMode() {
     let current: Mode = null;
     try {
       const saved = sessionStorage.getItem("memora_theme");
-      current = saved === "retro" || saved === "futur" ? saved : null;
+      current = saved === "retro" || saved === "futur" || saved === "noel" ? saved : null;
       setMode(current);
     } catch {}
     const set = (m: Mode, anim = true) => {
@@ -39,7 +40,7 @@ export default function RetroMode() {
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       typed = (typed + (e.key.length === 1 ? e.key.toLowerCase() : " ")).slice(-8);
-      const word = WORDS.find((w) => typed.endsWith(w));
+      const word = typed.endsWith("noël") ? "noel" : WORDS.find((w) => typed.endsWith(w));
       if (!word) return;
       typed = "";
       set(current === word ? null : word);
@@ -57,6 +58,7 @@ export default function RetroMode() {
   useEffect(() => {
     document.documentElement.classList.toggle("retro", mode === "retro");
     document.documentElement.classList.toggle("futur", mode === "futur");
+    document.documentElement.classList.toggle("noel", mode === "noel");
   }, [mode]);
 
   if (mode === "retro") {
@@ -76,8 +78,32 @@ export default function RetroMode() {
       </>
     );
   }
+  if (mode === "noel") {
+    return (
+      <>
+        <div className="noel-lights" aria-hidden="true">
+          {Array.from({ length: 28 }, (_, i) => (
+            <i key={i} style={{ left: `${(i + 0.5) * (100 / 28)}%`, animationDelay: `${(i % 4) * 0.5}s`, top: `${10 + Math.sin(i * 0.9) * 6}px` }} />
+          ))}
+        </div>
+        <div className="noel-snow" aria-hidden="true">
+          {FLAKES.map(([left, size, dur, delay, drift], i) => (
+            <i key={i} style={{ left: `${left}%`, width: size, height: size, animationDuration: `${dur}s`, animationDelay: `${delay}s`, ["--drift" as string]: `${drift}px` }} />
+          ))}
+        </div>
+        <div className="noel-ground" aria-hidden="true" />
+        {boot && <div className="noel-flash" aria-hidden="true" />}
+      </>
+    );
+  }
   return null;
 }
+
+// Flocons : [position %, taille px, durée s, délai s, dérive px] (fixes pour éviter le hasard au rendu)
+const FLAKES: [number, number, number, number, number][] = Array.from({ length: 70 }, (_, i) => {
+  const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+  return [r(1) * 100, 3 + Math.round(r(2) * 6), 7 + r(3) * 9, -r(4) * 16, (r(5) - 0.5) * 120];
+});
 
 /** Silhouette de ville cyberpunk : immeubles, fenêtres allumées, enseignes néon. */
 function City() {

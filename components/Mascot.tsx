@@ -25,6 +25,7 @@ const POSES: Record<DragonPose, { la: number[]; ra: number[]; ll: number[]; rl: 
 const BLUE = { b0: "#8be6ff", b1: "#2fb4ff", b2: "#0a6cf0", l0: "#9eeaff", l1: "#1c95f5", cheek: "#7fd6ff", mouth: "#0b4fae", eyeLine: "#3d9cff", shine: "#cfeeff" };
 const OLD = { b0: "#f3f4f6", b1: "#a8b0bb", b2: "#4b5563", l0: "#e5e7eb", l1: "#6b7280", cheek: "#d1d5db", mouth: "#374151", eyeLine: "#6b7280", shine: "#f9fafb" };
 const ROBOT = { b0: "#f1f5f9", b1: "#94a3b8", b2: "#1e293b", l0: "#cbd5e1", l1: "#475569", cheek: "#22d3ee", mouth: "#0f172a", eyeLine: "#22d3ee", shine: "#a5f3fc" };
+const SANTA = { b0: "#ff9a9a", b1: "#e11d2e", b2: "#8f0b17", l0: "#ffb8b8", l1: "#c81e2c", cheek: "#ffc9c9", mouth: "#7a0a12", eyeLine: "#e11d2e", shine: "#ffe4e4" };
 const EVIL = { b0: "#ff6b81", b1: "#c0123c", b2: "#2a0a2e", l0: "#a855f7", l1: "#3b0764", cheek: "#a21caf", mouth: "#1a0012", eyeLine: "#ff2d55", shine: "#ff8fa3" };
 
 /**
@@ -42,6 +43,7 @@ export default function Mascot({
   pose = "guard",
   old = false,
   robot = false,
+  santa = false,
 }: {
   mood?: MascotMood;
   size?: number;
@@ -54,6 +56,7 @@ export default function Mascot({
   pose?: DragonPose;
   old?: boolean; // « Goutte rétro » : grise, vieille, avec une canne
   robot?: boolean; // « Goutte du futur » : robot métallique à visière lumineuse
+  santa?: boolean; // « Goutte de Noël » : habit rouge, bonnet, barbe blanche
 }) {
   const id = useId().replace(/:/g, "");
   const root = useRef<SVGSVGElement>(null);
@@ -125,14 +128,18 @@ export default function Mascot({
 
   const closed = blink && (mood === "idle" || mood === "talk" || mood === "surprise" || mood === "oops");
   const g = (n: string) => `m${id}${n}`;
+  if (santa) {
+    robot = false;
+    old = false;
+  }
   if (robot) old = false;
-  if (old || robot) {
+  if (old || robot || santa) {
     hero = false;
     evil = false;
     buff = false;
     dragon = false;
   }
-  const C = robot ? ROBOT : old ? OLD : evil ? EVIL : BLUE;
+  const C = santa ? SANTA : robot ? ROBOT : old ? OLD : evil ? EVIL : BLUE;
   if (evil) hero = false;
   if (buff) {
     hero = false;
@@ -147,7 +154,7 @@ export default function Mascot({
   const P = POSES[pose];
 
   return (
-    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}${dragon ? ` dragon pose-${pose}` : ""}${old ? " old" : ""}${robot ? " robot" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
+    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}${dragon ? ` dragon pose-${pose}` : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
       <defs>
         <radialGradient id={g("b")} cx="38%" cy="30%" r="75%">
           <stop offset="0" stopColor={C.b0} />
@@ -265,6 +272,14 @@ export default function Mascot({
               <path d="M20 186 C60 178 140 178 180 186 L180 196 C140 188 60 188 20 196 Z" fill="#dc2626" />
             </g>
           )}
+          {santa && (
+            // Ceinture noire à boucle dorée et boutons blancs
+            <g clipPath={`url(#${g("c")})`}>
+              <rect x="20" y="182" width="160" height="12" fill="#1f2937" />
+              <rect x="130" y="179" width="20" height="18" rx="3" fill="none" stroke="#facc15" strokeWidth="4" />
+              <rect x="24" y="196" width="152" height="10" fill="#fff" opacity=".95" />
+            </g>
+          )}
           {robot && (
             // Plaques de métal, rivets et panneau lumineux sur le ventre
             <g clipPath={`url(#${g("c")})`}>
@@ -294,6 +309,14 @@ export default function Mascot({
             {hero && <path d="M100 168 l4.4 8.9 9.8 1.4 -7.1 6.9 1.7 9.8 -8.8 -4.6 -8.8 4.6 1.7 -9.8 -7.1 -6.9 9.8 -1.4 Z" fill="#facc15" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />}
             <ellipse className="m-cheek" cx="62" cy="150" rx="14" ry="10" fill={C.cheek} opacity=".55" />
             <ellipse className="m-cheek" cx="138" cy="150" rx="14" ry="10" fill={C.cheek} opacity=".55" />
+            {santa && (
+              // Grande barbe blanche bouclée et moustache
+              <g className="m-beard">
+                <path d="M58 146 C54 170 70 196 100 200 C130 196 146 170 142 146 C132 160 116 168 100 168 C84 168 68 160 58 146 Z" fill="#fff" stroke="#e5e7eb" strokeWidth="2" />
+                <path d="M70 176 q6 6 12 0 M90 186 q6 6 12 0 M110 180 q6 6 12 0" fill="none" stroke="#e5e7eb" strokeWidth="2.5" strokeLinecap="round" />
+                <path d="M78 156 C86 146 96 148 100 154 C104 148 114 146 122 156 C114 162 106 160 100 158 C94 160 86 162 78 156 Z" fill="#fff" stroke="#d1d5db" strokeWidth="1.5" />
+              </g>
+            )}
             {old && (
               // Grosse moustache blanche
               <path d="M78 158 C86 148 96 150 100 156 C104 150 114 148 122 158 C114 164 106 162 100 160 C94 162 86 164 78 158 Z" fill="#f9fafb" stroke="#9ca3af" strokeWidth="1.5" />
@@ -426,6 +449,15 @@ export default function Mascot({
           </g>
         )}
 
+        {santa && (
+          // Bonnet de Père Noël (cache la pointe de la goutte) avec pompon
+          <g className="m-hat">
+            <path d="M58 86 C60 50 96 18 140 12 C166 10 184 30 180 60 C172 44 160 40 150 46 C150 60 148 72 146 86 Z" fill="#e11d2e" stroke="#8f0b17" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M96 40 C112 28 132 22 150 24" fill="none" stroke="#ff8a8a" strokeWidth="4" strokeLinecap="round" opacity=".6" />
+            <rect x="50" y="76" width="104" height="22" rx="11" fill="#fff" stroke="#e5e7eb" strokeWidth="2" />
+            <circle className="m-pompom" cx="180" cy="64" r="12" fill="#fff" stroke="#e5e7eb" strokeWidth="2" />
+          </g>
+        )}
         {old && (
           // Canne en bois tenue dans la main droite
           <g className="m-cane">

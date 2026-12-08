@@ -24,6 +24,7 @@ const COMBO: [DragonPose, number][] = [
 ];
 const OLD_TIPS = ["De mon temps, les livres étaient en papier !", "Aïe, mon dos… Allez, on lit un chapitre ?", "Quand j'étais jeune, on cherchait dans le dictionnaire !", "Approche, que je te raconte une histoire…"];
 const ROBOT_TIPS = ["BIP BOUP. Analyse de ta bibliothèque : 100 % prête.", "Une page lue = +10 points d'expérience.", "Calcul terminé : tu peux le faire !", "Mode turbo-lecture disponible. Clique sur moi."];
+const NOEL_TIPS = ["Oh oh oh ! Un livre par jour, et la hotte se remplit de savoir.", "Mes lutins ont rangé ta bibliothèque. Choisis un livre !", "Une question ? Je l'emballe en indice, avec un joli ruban.", "Il neige dehors : parfait pour lire au chaud."];
 const REPS = 5;
 const REP_MS = 700;
 const EVIL_TIPS = ["Mwahaha… tu as besoin de moi ?", "Clique, si tu l'oses…", "Je connais tous tes livres. TOUS.", "Encore un devoir ? Excellent…"];
@@ -53,6 +54,8 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
   const [dragon, setDragon] = useState(false);
   const [old, setOld] = useState(false); // mode « retro » (calque noir et blanc géré par RetroMode)
   const [robot, setRobot] = useState(false); // mode « futur » (ville néon gérée par RetroMode)
+  const [santa, setSanta] = useState(false); // mode « noel » (neige gérée par RetroMode)
+  const [ride, setRide] = useState(0); // tour en traîneau en cours (clé d'animation)
   const [show, setShow] = useState<null | { pose: DragonPose; phase: "enter" | "combo" | "finale" | "impact" | "exit"; n: number }>(null);
   const fighterRef = useRef<HTMLDivElement>(null);
   const [trip, setTrip] = useState<"" | "go" | "tug">(""); // en route vers le logo / tire sur le « o »
@@ -139,10 +142,10 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   // Prévient le chat (message d'accueil et ton de l'IA) quand la goutte change de personnage
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("memora:persona", { detail: robot ? "robot" : old ? "old" : evil ? "evil" : buff ? "buff" : dragon ? "dragon" : null }));
+    window.dispatchEvent(new CustomEvent("memora:persona", { detail: santa ? "noel" : robot ? "robot" : old ? "old" : evil ? "evil" : buff ? "buff" : dragon ? "dragon" : null }));
     // Une transformation de la goutte éteint le mode rétro
     if (evil || buff || dragon || hero) window.dispatchEvent(new Event("memora:retro-off"));
-  }, [evil, buff, dragon, hero, old, robot]);
+  }, [evil, buff, dragon, hero, old, robot, santa]);
 
   // Thèmes « retro » et « futur » (gérés par RetroMode) : la goutte devient vieille ou robot, les autres déguisements s'enlèvent
   useEffect(() => {
@@ -150,11 +153,13 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
       const t = sessionStorage.getItem("memora_theme");
       setOld(t === "retro");
       setRobot(t === "futur");
+      setSanta(t === "noel");
     } catch {}
     const on = (e: Event) => {
-      const m = (e as CustomEvent<"retro" | "futur" | null>).detail;
+      const m = (e as CustomEvent<"retro" | "futur" | "noel" | null>).detail;
       setOld(m === "retro");
       setRobot(m === "futur");
+      setSanta(m === "noel");
       if (!m) return;
       setHero(false);
       setEvil(false);
@@ -163,12 +168,37 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
       try {
         for (const k of ["memora_hero", "memora_evil", "memora_buff", "memora_dragon"]) sessionStorage.setItem(k, "0");
       } catch {}
+      if (m === "noel") {
+        // Tour de traîneau au milieu de l'écran, puis retour dans son coin
+        if (busy.current) return;
+        busy.current = true;
+        setTip(null);
+        setRide((n) => n + 1);
+        setTimeout(() => {
+          setRide(0);
+          busy.current = false;
+          setTip("Oh oh oh ! Joyeux Noël ! Le plus beau cadeau, c'est un bon livre.");
+          setTimeout(() => setTip(null), 5000);
+        }, 8200);
+        return;
+      }
       setTip(m === "retro" ? "Hein ? Qu'est-ce que tu dis ? … Ah, bonjour petit !" : "SYSTÈME EN LIGNE. Bonjour, humain lecteur.");
       setTimeout(() => setTip(null), 4500);
     };
     window.addEventListener("memora:theme", on);
     return () => window.removeEventListener("memora:theme", on);
   }, []);
+
+  // Bulles de la goutte de Noël
+  useEffect(() => {
+    if (!santa) return;
+    const id = setInterval(() => {
+      if (used.current || busy.current) return;
+      setTip(NOEL_TIPS[Math.floor(Math.random() * NOEL_TIPS.length)]);
+      setTimeout(() => setTip(null), 5000);
+    }, 25000);
+    return () => clearInterval(id);
+  }, [santa]);
 
   // Bulles du robot
   useEffect(() => {
@@ -523,7 +553,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   return (
     <>
-      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}${dragon ? " dragon" : ""}${old ? " old" : ""}${robot ? " robot" : ""}`} hidden={open || !!show}>
+      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}${dragon ? " dragon" : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}`} hidden={open || !!show || !!ride}>
         {flying && (
           <span className="hero-sparkles" aria-hidden="true">
             {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ ["--i" as string]: i } as React.CSSProperties} />)}
@@ -550,7 +580,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
           title={evil ? "La Goutte maléfique" : "Mon assistant"}
         >
           <span className="mascot-body">
-            <Mascot mood={flying ? "happy" : trip === "tug" ? "oops" : lifting ? "talk" : trip === "go" ? "idle" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={carry || lifting || trip === "tug"} dragon={dragon} old={old} robot={robot} />
+            <Mascot mood={flying ? "happy" : trip === "tug" ? "oops" : lifting ? "talk" : trip === "go" ? "idle" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={carry || lifting || trip === "tug"} dragon={dragon} old={old} robot={robot} santa={santa} />
           </span>
           <span className="mascot-shadow" aria-hidden="true" />
         </button>
@@ -566,18 +596,81 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
           {show.phase === "impact" && <span className="dragon-shout">HAAA !</span>}
         </div>
       )}
+      {!!ride && (
+        <div key={ride} className="santa-ride" aria-hidden="true">
+          <div className="sleigh-path">
+            <div className="sleigh-bob">
+              <span className="sleigh-trail">
+                {Array.from({ length: 14 }, (_, i) => <i key={i} style={{ ["--i" as string]: i } as React.CSSProperties} />)}
+              </span>
+              <Sleigh />
+              <span className="sleigh-rider">
+                <Mascot santa mood="happy" size={110} follow={false} />
+              </span>
+              <span className="sleigh-shout">Oh oh oh !</span>
+            </div>
+          </div>
+          {[22, 47, 72].map((x, i) => (
+            <span key={x} className={`sleigh-gift g${i}`} style={{ left: `${x}vw`, animationDelay: `${3 + i * 1.27}s` }} />
+          ))}
+        </div>
+      )}
       {open && <div className="sheet-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />}
       <aside id="assistant" className={`assistant${open ? " open" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}`} aria-label="Assistant de lecture">
         <span className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <span className="row" style={{ gap: 10 }}>
-            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} hero={hero} evil={evil} buff={buff} dragon={dragon} old={old} robot={robot} />}</span>
-            <strong>{robot ? "Goutte 3000" : old ? "Papy Goutte" : evil ? "La Goutte maléfique" : buff ? "Coach Goutte" : dragon ? "Goutte Dragon" : "Mon assistant"}</strong>
+            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} hero={hero} evil={evil} buff={buff} dragon={dragon} old={old} robot={robot} santa={santa} />}</span>
+            <strong>{santa ? "Goutte Noël" : robot ? "Goutte 3000" : old ? "Papy Goutte" : evil ? "La Goutte maléfique" : buff ? "Coach Goutte" : dragon ? "Goutte Dragon" : "Mon assistant"}</strong>
           </span>
           <button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>Fermer</button>
         </div>
         {children}
       </aside>
     </>
+  );
+}
+
+/** Traîneau tiré par deux rennes (dessin original). La goutte s'assoit dans le traîneau. */
+function Sleigh() {
+  const deer = (x: number, d: number) => (
+    <g transform={`translate(${x} 0)`}>
+    <g className="reindeer" style={{ animationDelay: `${d}s` }}>
+      {/* bois */}
+      <path d="M78 22 l-6 -16 M78 22 l6 -18 M72 12 l-8 -2 M83 10 l8 -4" stroke="#7c4a1e" strokeWidth="4" strokeLinecap="round" fill="none" />
+      {/* corps */}
+      <ellipse cx="44" cy="60" rx="38" ry="18" fill="#a0632d" />
+      <path d="M70 54 C76 42 76 32 78 26" stroke="#a0632d" strokeWidth="14" strokeLinecap="round" />
+      <ellipse cx="84" cy="28" rx="15" ry="11" fill="#a0632d" />
+      <circle cx="98" cy="30" r="5" fill="#ef4444" className="deer-nose" />
+      <circle cx="86" cy="24" r="2.6" fill="#1f2937" />
+      <path d="M72 20 l-8 -4 l6 10 Z" fill="#8a5426" />
+      <ellipse cx="34" cy="64" rx="18" ry="8" fill="#c08850" opacity=".5" />
+      {/* pattes en galop */}
+      <g className="deer-legs" stroke="#7c4a1e" strokeWidth="6" strokeLinecap="round">
+        <path d="M20 72 l-14 16" />
+        <path d="M32 74 l-6 20" />
+        <path d="M60 72 l14 14" />
+        <path d="M68 70 l18 8" />
+      </g>
+      {/* harnais avec clochette */}
+      <path d="M58 46 C62 60 62 70 56 76" stroke="#b91c1c" strokeWidth="5" fill="none" />
+      <circle cx="60" cy="62" r="4.5" fill="#facc15" />
+    </g>
+    </g>
+  );
+  return (
+    <svg className="sleigh-svg" viewBox="0 0 520 150" width="520" height="150">
+      {/* rênes */}
+      <path d="M150 74 C220 66 260 70 300 64 C340 60 380 70 420 62" stroke="#facc15" strokeWidth="2.5" fill="none" />
+      {deer(250, 0)}
+      {deer(380, 0.18)}
+      {/* traîneau */}
+      <path d="M8 132 C30 146 150 146 176 128" stroke="#facc15" strokeWidth="6" fill="none" strokeLinecap="round" />
+      <path d="M30 128 v-12 M150 128 v-12" stroke="#facc15" strokeWidth="5" />
+      <path d="M14 70 C10 100 22 118 40 118 L150 118 C168 118 176 104 172 86 L160 92 C150 96 60 96 40 90 C30 86 22 78 14 70 Z" fill="#b91c1c" stroke="#7f1d1d" strokeWidth="3" />
+      <path d="M40 104 C70 110 130 110 160 102" stroke="#facc15" strokeWidth="3" fill="none" />
+      <path d="M14 70 C6 60 10 48 22 50" stroke="#facc15" strokeWidth="5" fill="none" strokeLinecap="round" />
+    </svg>
   );
 }

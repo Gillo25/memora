@@ -785,3 +785,57 @@ html.futur .home-foot { border-color: rgba(0, 229, 255, .25); }
 .mascot-dock.robot .mascot-tip::after { background: #0b1020; border-color: #00e5ff; }
 @keyframes m-eq { from { transform: scaleY(.4); } to { transform: scaleY(1.8); } }
 @media (prefers-reduced-motion: reduce) { .futur-fx, .futur-city *, html.futur .brand span, .mascot-svg.robot * { animation: none !important; } }
+
+/* Easter egg « noel » : neige, guirlande, neige sur les cartes, tour de traîneau */
+.noel-snow { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.noel-snow i { position: absolute; top: -12px; border-radius: 50%; background: #fff; opacity: .9; box-shadow: 0 0 4px rgba(150, 190, 230, .9); animation: noel-fall linear infinite; }
+@keyframes noel-fall { from { transform: translate(0, -2vh); } to { transform: translate(var(--drift), 104vh); } }
+.noel-lights { position: fixed; top: 0; left: 0; right: 0; height: 34px; z-index: 61; pointer-events: none; }
+.noel-lights::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 14px; border-bottom: 2px solid #14532d; border-radius: 0 0 50% 50% / 0 0 100% 100%; opacity: .8; }
+.noel-lights i { position: absolute; width: 10px; height: 15px; margin-left: -5px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; animation: noel-bulb 1.6s ease-in-out infinite alternate; }
+.noel-lights i::before { content: ""; position: absolute; left: 2px; top: -4px; width: 6px; height: 5px; border-radius: 2px; background: #166534; }
+.noel-lights i:nth-child(4n+1) { background: #ef4444; --glow: rgba(239, 68, 68, .9); }
+.noel-lights i:nth-child(4n+2) { background: #facc15; --glow: rgba(250, 204, 21, .9); }
+.noel-lights i:nth-child(4n+3) { background: #22c55e; --glow: rgba(34, 197, 94, .9); }
+.noel-lights i:nth-child(4n+4) { background: #38bdf8; --glow: rgba(56, 189, 248, .9); }
+@keyframes noel-bulb { from { opacity: .45; box-shadow: none; } to { opacity: 1; box-shadow: 0 0 10px 3px var(--glow); } }
+.noel-ground { position: fixed; left: 0; right: 0; bottom: 0; height: 24px; z-index: 59; pointer-events: none;
+  background: radial-gradient(28px 16px at 30px 24px, #fff 98%, transparent) repeat-x, linear-gradient(transparent 14px, #fff 14px);
+  background-size: 52px 24px, 100% 100%; filter: drop-shadow(0 -2px 4px rgba(120, 160, 210, .35)); }
+.noel-flash { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: #fff; animation: noel-flash .9s ease-out forwards; }
+@keyframes noel-flash { from { opacity: .85; } to { opacity: 0; } }
+html.noel body { background-image: linear-gradient(180deg, #eaf4ff 0, transparent 420px); }
+html.noel .card, html.noel .cover { position: relative; }
+html.noel :is(.card, .cover)::before { content: ""; position: absolute; left: 10px; right: 10px; top: -8px; height: 16px; pointer-events: none; z-index: 1;
+  background: radial-gradient(12px 9px at 12px 9px, #fff 98%, transparent) repeat-x; background-size: 22px 16px;
+  border-radius: 10px 10px 4px 4px; filter: drop-shadow(0 2px 2px rgba(120, 160, 210, .45)); }
+/* Goutte Noël */
+.mascot-svg.santa .m-pompom { transform-box: fill-box; transform-origin: 50% 0; animation: noel-pompom 2.4s ease-in-out infinite; }
+@keyframes noel-pompom { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(14deg) translateY(2px); } }
+.mascot-dock.santa .mascot-tip { background: #b91c1c; color: #fff; border-color: #fff; box-shadow: 0 6px 16px rgba(185, 28, 28, .35); }
+.mascot-dock.santa .mascot-tip::after { background: #b91c1c; border-color: #fff; }
+/* Tour de traîneau */
+.santa-ride { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
+.sleigh-path { position: absolute; top: 30vh; left: 0; animation: sleigh-cross 7.6s linear forwards; }
+@keyframes sleigh-cross { from { transform: translateX(-580px); } to { transform: translateX(calc(100vw + 60px)); } }
+.sleigh-bob { position: relative; width: 520px; height: 150px; animation: sleigh-bob 1.3s ease-in-out infinite alternate; }
+@keyframes sleigh-bob { from { transform: translateY(-16px) rotate(-3deg); } to { transform: translateY(16px) rotate(2deg); } }
+.sleigh-svg { position: absolute; inset: 0; z-index: 1; overflow: visible; filter: drop-shadow(0 8px 10px rgba(15, 23, 42, .25)); }
+.sleigh-rider { position: absolute; left: 38px; top: -22px; z-index: 0; }
+.sleigh-svg .reindeer { animation: deer-gallop .38s ease-in-out infinite alternate; }
+@keyframes deer-gallop { from { transform: translateY(-4px); } to { transform: translateY(4px); } }
+.sleigh-svg .deer-nose { animation: futur-blink 1s steps(2) infinite; }
+.sleigh-shout { position: absolute; left: 120px; top: -70px; z-index: 2; padding: 6px 14px; border-radius: 16px; background: #fff; color: #b91c1c;
+  font: 800 22px/1.1 var(--font-nunito, system-ui), sans-serif; box-shadow: 0 6px 18px rgba(15, 23, 42, .2); white-space: nowrap; animation: sleigh-shout 7.6s ease forwards; }
+@keyframes sleigh-shout { 0%, 18% { opacity: 0; transform: scale(.5); } 24%, 70% { opacity: 1; transform: scale(1); } 78%, 100% { opacity: 0; transform: scale(.8); } }
+.sleigh-trail { position: absolute; left: -320px; top: 96px; width: 340px; height: 40px; }
+.sleigh-trail i { position: absolute; left: calc(var(--i) * 24px); top: calc(sin(var(--i) * 1rad) * 12px + 12px); width: 8px; height: 8px; border-radius: 50%;
+  background: #fde68a; box-shadow: 0 0 10px 3px rgba(250, 204, 21, .8); opacity: calc(var(--i) / 14); animation: trail-twinkle .5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.07s); }
+@keyframes trail-twinkle { from { transform: scale(.5); } to { transform: scale(1.3); } }
+.sleigh-gift { position: absolute; top: 36vh; width: 28px; height: 26px; border-radius: 4px; opacity: 0;
+  background: linear-gradient(90deg, transparent 11px, #facc15 11px 17px, transparent 17px), linear-gradient(transparent 10px, #facc15 10px 16px, transparent 16px), #16a34a;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, .25); animation: gift-fall 2.4s cubic-bezier(.45, 0, .8, .6) forwards; }
+.sleigh-gift.g1 { background-color: #dc2626; }
+.sleigh-gift.g2 { background-color: #2563eb; }
+@keyframes gift-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 1; transform: translateY(70vh) rotate(260deg); } }
+@media (prefers-reduced-motion: reduce) { .noel-snow, .santa-ride { display: none; } .noel-lights i, .mascot-svg.santa * { animation: none !important; opacity: 1; } }

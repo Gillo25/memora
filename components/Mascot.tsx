@@ -25,7 +25,6 @@ const POSES: Record<DragonPose, { la: number[]; ra: number[]; ll: number[]; rl: 
 const BLUE = { b0: "#8be6ff", b1: "#2fb4ff", b2: "#0a6cf0", l0: "#9eeaff", l1: "#1c95f5", cheek: "#7fd6ff", mouth: "#0b4fae", eyeLine: "#3d9cff", shine: "#cfeeff" };
 const OLD = { b0: "#f3f4f6", b1: "#a8b0bb", b2: "#4b5563", l0: "#e5e7eb", l1: "#6b7280", cheek: "#d1d5db", mouth: "#374151", eyeLine: "#6b7280", shine: "#f9fafb" };
 const ROBOT = { b0: "#f1f5f9", b1: "#94a3b8", b2: "#1e293b", l0: "#cbd5e1", l1: "#475569", cheek: "#22d3ee", mouth: "#0f172a", eyeLine: "#22d3ee", shine: "#a5f3fc" };
-const SANTA = { b0: "#ff9a9a", b1: "#e11d2e", b2: "#8f0b17", l0: "#ffb8b8", l1: "#c81e2c", cheek: "#ffc9c9", mouth: "#7a0a12", eyeLine: "#e11d2e", shine: "#ffe4e4" };
 const EVIL = { b0: "#ff6b81", b1: "#c0123c", b2: "#2a0a2e", l0: "#a855f7", l1: "#3b0764", cheek: "#a21caf", mouth: "#1a0012", eyeLine: "#ff2d55", shine: "#ff8fa3" };
 
 /**
@@ -139,7 +138,7 @@ export default function Mascot({
     buff = false;
     dragon = false;
   }
-  const C = santa ? SANTA : robot ? ROBOT : old ? OLD : evil ? EVIL : BLUE;
+  const C = robot ? ROBOT : old ? OLD : evil ? EVIL : BLUE;
   if (evil) hero = false;
   if (buff) {
     hero = false;

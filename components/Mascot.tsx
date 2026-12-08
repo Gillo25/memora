@@ -43,6 +43,7 @@ export default function Mascot({
   old = false,
   robot = false,
   santa = false,
+  brush,
 }: {
   mood?: MascotMood;
   size?: number;
@@ -56,6 +57,7 @@ export default function Mascot({
   old?: boolean; // « Goutte rétro » : grise, vieille, avec une canne
   robot?: boolean; // « Goutte du futur » : robot métallique à visière lumineuse
   santa?: boolean; // « Goutte de Noël » : habit rouge, bonnet, barbe blanche
+  brush?: string; // tient un pinceau (couleur de la peinture) ; la pointe est en bas à droite (194, 204)
 }) {
   const id = useId().replace(/:/g, "");
   const root = useRef<SVGSVGElement>(null);
@@ -448,6 +450,16 @@ export default function Mascot({
           </g>
         )}
 
+        {brush && (
+          // Pinceau tenu dans la main droite, pointe vers le bas à droite
+          <g className="m-brush">
+            <path d="M146 118 L176 172" stroke="#a16207" strokeWidth="9" strokeLinecap="round" />
+            <path d="M148 121 L170 161" stroke="#facc15" strokeWidth="2.5" strokeLinecap="round" opacity=".6" />
+            <path d="M174 168 L184 186" stroke="#94a3b8" strokeWidth="12" strokeLinecap="butt" />
+            <path d="M178 182 C172 192 184 204 194 206 C196 196 192 184 188 178 Z" fill={brush} stroke="#1f2937" strokeWidth="1.5" strokeLinejoin="round" />
+            <ellipse cx="166" cy="160" rx="13" ry="11" fill={`url(#${g("l")})`} />
+          </g>
+        )}
         {santa && (
           // Bonnet de Père Noël (cache la pointe de la goutte) avec pompon
           <g className="m-hat">

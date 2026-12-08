@@ -839,3 +839,24 @@ html.noel :is(.card, .cover)::before { content: ""; position: absolute; left: 10
 .sleigh-gift.g2 { background-color: #2563eb; }
 @keyframes gift-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 1; transform: translateY(70vh) rotate(260deg); } }
 @media (prefers-reduced-motion: reduce) { .noel-snow, .santa-ride { display: none; } .noel-lights i, .mascot-svg.santa * { animation: none !important; opacity: 1; } }
+
+/* Easter egg « team » : la goutte peint les prénoms au pinceau */
+.team-stage { position: fixed; inset: 0; z-index: 80; pointer-events: none; display: grid; place-items: center;
+  background: rgba(248, 250, 252, .78); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: team-in .4s ease both; }
+.team-stage.erase { animation: team-out .75s ease .1s both; }
+@keyframes team-in { from { opacity: 0; } }
+@keyframes team-out { to { background: rgba(248, 250, 252, 0); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.team-names { display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1.5vh, 18px); }
+.team-name { font: 400 clamp(64px, 11vw, 150px)/1.05 "Permanent Marker", "Comic Sans MS", cursive; letter-spacing: .02em; filter: url(#team-brush);
+  text-shadow: 3px 4px 0 rgba(15, 23, 42, .08);
+  -webkit-mask-image: linear-gradient(90deg, #000 46%, transparent 54%); mask-image: linear-gradient(90deg, #000 46%, transparent 54%);
+  -webkit-mask-size: 240% 100%; mask-size: 240% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.team-name.painting { animation: team-paint 1.15s linear forwards; }
+.team-name.done { -webkit-mask-position: 0 0; mask-position: 0 0; }
+.team-stage.erase .team-name { animation: team-erase .7s ease-in forwards; }
+.team-stage.erase .team-name:nth-child(2) { animation-delay: .06s; }
+.team-stage.erase .team-name:nth-child(3) { animation-delay: .12s; }
+@keyframes team-paint { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes team-erase { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 100% 0; mask-position: 100% 0; opacity: .3; } }
+.team-painter { position: fixed; left: 0; top: 0; will-change: transform; filter: drop-shadow(0 8px 10px rgba(15, 23, 42, .18)); }
+@media (prefers-reduced-motion: reduce) { .team-name.painting, .team-stage.erase .team-name { animation-duration: .01s; } }

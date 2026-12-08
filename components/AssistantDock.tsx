@@ -15,6 +15,12 @@ const SECRET = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "Ar
 const SECRET_EVIL = ["ArrowRight", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp"];
 const BUFF_WORD = "memora"; // taper « memora » (hors d'un champ de texte) réveille la « Goutte musclée »
 const BUFF_TIPS = ["Allez, encore une page !", "On ne lâche rien !", "Tes neurones aussi ont besoin d'entraînement !", "Pas de pause avant la fin du chapitre !", "Un devoir par jour, et tu deviens imbattable !"];
+const TEAM_WORD = "team"; // taper « team » : la goutte peint les prénoms de l'équipe au pinceau
+const TEAM = [
+  { name: "Gilbert", color: "#1d6fe0" },
+  { name: "Vasco", color: "#7c3aed" },
+  { name: "Yohan", color: "#0d9488" },
+];
 const DRAGON_WORD = "dragon"; // taper « dragon » : la « Goutte Dragon » et son enchaînement d'arts martiaux
 const DRAGON_TIPS = ["Une page à la fois, jeune lecteur.", "Ton esprit est ton arme la plus forte.", "Concentration… respiration… lecture !", "Le dragon ne recule devant aucun devoir."];
 // Enchaînement : [pose, durée en ms]
@@ -58,6 +64,9 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
   const [ride, setRide] = useState(0); // tour en traîneau en cours (clé d'animation)
   const [show, setShow] = useState<null | { pose: DragonPose; phase: "enter" | "combo" | "finale" | "impact" | "exit"; n: number }>(null);
   const fighterRef = useRef<HTMLDivElement>(null);
+  const painterRef = useRef<HTMLDivElement>(null);
+  const nameRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const [team, setTeam] = useState<null | { line: number; phase: "paint" | "hold" | "erase"; color: string }>(null);
   const [trip, setTrip] = useState<"" | "go" | "tug">(""); // en route vers le logo / tire sur le « o »
   const fabRef = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
@@ -249,6 +258,11 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       keys = [...keys, e.key].slice(-8);
       typed = (typed + (e.key.length === 1 ? e.key.toLowerCase() : " ")).slice(-8);
+      if (typed.endsWith(TEAM_WORD)) {
+        typed = "";
+        if (!busy.current) setTimeout(() => paintTeam(say), 30);
+        return;
+      }
       if (typed.endsWith(DRAGON_WORD)) {
         typed = "";
         if (busy.current) return;
@@ -450,6 +464,69 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
    * enchaîne coups de poing et coups de pied dans le vide, puis finit par un coup de pied haut
    * en gros plan (silhouette noir et blanc, effet dramatique).
    */
+  /**
+   * « team » : la goutte sort un pinceau, peint les prénoms de l'équipe en gros au milieu de l'écran
+   * (un par ligne), les laisse le temps de les lire, puis efface tout et retourne dans son coin.
+   */
+  async function paintTeam(say: (t: string, ms?: number) => void) {
+    if (busy.current) return;
+    busy.current = true;
+    setOpen(false);
+    setTip(null);
+    const wait = (ms: number) => new Promise((res) => setTimeout(res, ms));
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const f = fabRef.current?.getBoundingClientRect();
+    const SIZE = 120;
+    const TIP = { x: SIZE * 0.97, y: SIZE * 1.02 }; // pointe du pinceau dans le dessin de la goutte
+    const at = (x: number, y: number) => `translate(${x - TIP.x}px, ${y - TIP.y}px)`;
+    let pos = f ? { x: f.left + f.width / 2, y: f.top + f.height / 2 } : { x: window.innerWidth - 60, y: window.innerHeight - 60 };
+    const move = async (x: number, y: number, duration: number, wave = false) => {
+      const el = painterRef.current;
+      if (!el) return;
+      const from = at(pos.x, pos.y);
+      const frames: Keyframe[] = [{ transform: from }];
+      if (wave) {
+        // Petits mouvements de haut en bas, comme des coups de pinceau
+        for (let k = 1; k < 8; k++) {
+          const t = k / 8;
+          frames.push({ transform: at(pos.x + (x - pos.x) * t, pos.y + (y - pos.y) * t + (k % 2 ? -14 : 10)), offset: t });
+        }
+      }
+      frames.push({ transform: at(x, y) });
+      pos = { x, y };
+      await el.animate(frames, { duration: reduced ? 1 : duration, easing: wave ? "linear" : "cubic-bezier(.4,.1,.3,1)", fill: "forwards" }).finished;
+    };
+    try {
+      setTeam({ line: -1, phase: "paint", color: TEAM[0].color });
+      await wait(40);
+      const lines = nameRefs.current.map((n) => n?.getBoundingClientRect());
+      // Sort de son coin jusqu'au début du premier prénom
+      await move(pos.x, pos.y, 1);
+      for (let i = 0; i < TEAM.length; i++) {
+        const r = lines[i];
+        if (!r) continue;
+        const y = r.top + r.height * 0.62;
+        await move(r.left - 6, y, i === 0 ? 800 : 380);
+        setTeam({ line: i, phase: "paint", color: TEAM[i].color });
+        await move(r.right + 4, y, 1150, true);
+      }
+      // Recule pour admirer son œuvre
+      const last = lines[lines.length - 1];
+      if (last) await move(Math.min(window.innerWidth - 40, last.right + 140), last.bottom + 40, 600);
+      setTeam({ line: TEAM.length, phase: "hold", color: TEAM[TEAM.length - 1].color });
+      await wait(3200);
+      setTeam({ line: TEAM.length, phase: "erase", color: TEAM[TEAM.length - 1].color });
+      await wait(750);
+      await move(f ? f.left + f.width / 2 : window.innerWidth - 60, f ? f.top + f.height / 2 : window.innerHeight - 60, 700);
+    } catch {
+      // interrompu
+    } finally {
+      setTeam(null);
+      busy.current = false;
+      say("Une belle équipe ! Allez, au boulot tous ensemble.", 4000);
+    }
+  }
+
   async function kungfu(say: (t: string, ms?: number) => void) {
     if (busy.current) return;
     busy.current = true;
@@ -553,7 +630,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   return (
     <>
-      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}${dragon ? " dragon" : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}`} hidden={open || !!show || !!ride}>
+      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}${dragon ? " dragon" : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}`} hidden={open || !!show || !!ride || !!team}>
         {flying && (
           <span className="hero-sparkles" aria-hidden="true">
             {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ ["--i" as string]: i } as React.CSSProperties} />)}
@@ -594,6 +671,33 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
             </div>
           </div>
           {show.phase === "impact" && <span className="dragon-shout">HAAA !</span>}
+        </div>
+      )}
+      {team && (
+        <div className={`team-stage ${team.phase}`} aria-hidden="true">
+          <svg width="0" height="0" style={{ position: "absolute" }}>
+            <filter id="team-brush">
+              <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="3" />
+              <feDisplacementMap in="SourceGraphic" scale="5" />
+            </filter>
+          </svg>
+          <div className="team-names">
+            {TEAM.map((m, i) => (
+              <span
+                key={m.name}
+                ref={(el) => {
+                  nameRefs.current[i] = el;
+                }}
+                className={`team-name${team.line > i || team.phase !== "paint" ? " done" : team.line === i ? " painting" : ""}`}
+                style={{ color: m.color }}
+              >
+                {m.name}
+              </span>
+            ))}
+          </div>
+          <div className="team-painter" ref={painterRef}>
+            <Mascot mood={team.phase === "hold" ? "happy" : "talk"} size={120} follow={false} brush={team.color} />
+          </div>
         </div>
       )}
       {!!ride && (

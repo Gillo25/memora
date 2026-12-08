@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "@fontsource/roboto/500.css";
+import "@fontsource/permanent-marker/400.css";
 import "@fontsource/roboto/700.css";
 import "@fontsource/roboto/800.css";
 import "@fontsource/atkinson-hyperlegible/400.css";

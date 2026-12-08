@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@fontsource/permanent-marker": "^5.3.1",
     "@fontsource/roboto": "^5.3.1",
     "@vercel/blob": "2.9.0",
     "ai": "7.0.181",

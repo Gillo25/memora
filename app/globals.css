@@ -860,3 +860,34 @@ html.noel :is(.card, .cover)::before { content: ""; position: absolute; left: 10
 @keyframes team-erase { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 100% 0; mask-position: 100% 0; opacity: .3; } }
 .team-painter { position: fixed; left: 0; top: 0; will-change: transform; filter: drop-shadow(0 8px 10px rgba(15, 23, 42, .18)); }
 @media (prefers-reduced-motion: reduce) { .team-name.painting, .team-stage.erase .team-name { animation-duration: .01s; } }
+
+/* Easter egg « japan » : Japon rouge et blanc, Goutte Samouraï */
+html.japan {
+  --bg: #fbf6ee; --primary: #c8102e; --primary-dark: #9b0c23; --tint: #fde8ea; --tint-hover: #fbd3d8; --tint-border: #f4a8b2; --line: #eedbd5;
+  background: #fbf6ee;
+}
+html.japan body, html.japan .home, html.japan .shell, html.japan .main { background: transparent; }
+html.japan :is(.card, .home-band, .hero-preview, .cal-day:not(.empty), .todo-item, .chat-thread, .stats > div) { background: rgba(255, 255, 255, .9); border-top: 3px solid #c8102e; }
+html.japan .side { background: rgba(255, 255, 255, .92); border-right: 3px solid #c8102e; }
+html.japan :is(h1, .home-h1) { color: #1a1a1a; }
+html.japan :is(h1, .home-h1)::after { content: " 〜"; color: #c8102e; }
+html.japan :is(.kicker, .eyebrow) { color: #c8102e; }
+html.japan .btn:not(.ghost) { background: #c8102e; border-color: #c8102e; color: #fff; }
+html.japan .btn:not(.ghost):hover { background: #9b0c23; border-color: #9b0c23; }
+html.japan .pill[aria-pressed="true"] { background: #c8102e; border-color: #c8102e; color: #fff; }
+html.japan .brand span { color: #c8102e; }
+.japan-scene { position: fixed; left: 0; right: 0; bottom: 0; height: 64vh; z-index: -1; pointer-events: none; opacity: .75; }
+.japan-scene svg { display: block; }
+.japan-petals { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.japan-petals i { position: absolute; top: -14px; border-radius: 80% 0 80% 0; background: #ffb7c9; opacity: .9; box-shadow: inset -2px -2px 0 rgba(225, 29, 116, .25); animation: petal-fall linear infinite; }
+@keyframes petal-fall { from { transform: translate(0, -2vh) rotate(0); } to { transform: translate(var(--drift), 104vh) rotate(540deg); } }
+.japan-slash { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
+.japan-slash::before { content: ""; position: absolute; left: -10%; top: 50%; width: 120%; height: 6px; background: #fff; box-shadow: 0 0 18px 6px rgba(200, 16, 46, .7);
+  transform: rotate(-18deg) scaleX(0); transform-origin: left; animation: japan-slash .9s cubic-bezier(.2, .8, .2, 1) forwards; }
+@keyframes japan-slash { 0% { transform: rotate(-18deg) scaleX(0); opacity: 1; } 40% { transform: rotate(-18deg) scaleX(1); opacity: 1; } 100% { transform: rotate(-18deg) scaleX(1); opacity: 0; } }
+.mascot-svg.samurai { overflow: visible; }
+.mascot-svg.samurai .m-katana { transform-box: view-box; transform-origin: 166px 162px; animation: katana-ready 3s ease-in-out infinite; }
+@keyframes katana-ready { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-6deg); } }
+.mascot-dock.samurai .mascot-tip { background: #fff; color: #9b0c23; border: 2px solid #c8102e; }
+.mascot-dock.samurai .mascot-tip::after { background: #fff; border-color: #c8102e; }
+@media (prefers-reduced-motion: reduce) { .japan-petals { display: none; } .mascot-svg.samurai * { animation: none !important; } }

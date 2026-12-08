@@ -30,6 +30,7 @@ const COMBO: [DragonPose, number][] = [
 ];
 const OLD_TIPS = ["De mon temps, les livres étaient en papier !", "Aïe, mon dos… Allez, on lit un chapitre ?", "Quand j'étais jeune, on cherchait dans le dictionnaire !", "Approche, que je te raconte une histoire…"];
 const ROBOT_TIPS = ["BIP BOUP. Analyse de ta bibliothèque : 100 % prête.", "Une page lue = +10 points d'expérience.", "Calcul terminé : tu peux le faire !", "Mode turbo-lecture disponible. Clique sur moi."];
+const JAPAN_TIPS = ["Un samouraï lit une page par jour. Chaque jour.", "La patience est le sabre du lecteur.", "Même le mont Fuji se gravit pas à pas.", "Ganbatte ! Ouvre un livre, je t'accompagne."];
 const NOEL_TIPS = ["Oh oh oh ! Un livre par jour, et la hotte se remplit de savoir.", "Mes lutins ont rangé ta bibliothèque. Choisis un livre !", "Une question ? Je l'emballe en indice, avec un joli ruban.", "Il neige dehors : parfait pour lire au chaud."];
 const REPS = 5;
 const REP_MS = 700;
@@ -61,6 +62,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
   const [old, setOld] = useState(false); // mode « retro » (calque noir et blanc géré par RetroMode)
   const [robot, setRobot] = useState(false); // mode « futur » (ville néon gérée par RetroMode)
   const [santa, setSanta] = useState(false); // mode « noel » (neige gérée par RetroMode)
+  const [samurai, setSamurai] = useState(false); // mode « japan » (décor géré par RetroMode)
   const [ride, setRide] = useState(0); // tour en traîneau en cours (clé d'animation)
   const [show, setShow] = useState<null | { pose: DragonPose; phase: "enter" | "combo" | "finale" | "impact" | "exit"; n: number }>(null);
   const fighterRef = useRef<HTMLDivElement>(null);
@@ -151,10 +153,10 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   // Prévient le chat (message d'accueil et ton de l'IA) quand la goutte change de personnage
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("memora:persona", { detail: santa ? "noel" : robot ? "robot" : old ? "old" : evil ? "evil" : buff ? "buff" : dragon ? "dragon" : null }));
+    window.dispatchEvent(new CustomEvent("memora:persona", { detail: samurai ? "samurai" : santa ? "noel" : robot ? "robot" : old ? "old" : evil ? "evil" : buff ? "buff" : dragon ? "dragon" : null }));
     // Une transformation de la goutte éteint le mode rétro
     if (evil || buff || dragon || hero) window.dispatchEvent(new Event("memora:retro-off"));
-  }, [evil, buff, dragon, hero, old, robot, santa]);
+  }, [evil, buff, dragon, hero, old, robot, santa, samurai]);
 
   // Thèmes « retro » et « futur » (gérés par RetroMode) : la goutte devient vieille ou robot, les autres déguisements s'enlèvent
   useEffect(() => {
@@ -163,12 +165,14 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
       setOld(t === "retro");
       setRobot(t === "futur");
       setSanta(t === "noel");
+      setSamurai(t === "japan");
     } catch {}
     const on = (e: Event) => {
-      const m = (e as CustomEvent<"retro" | "futur" | "noel" | null>).detail;
+      const m = (e as CustomEvent<"retro" | "futur" | "noel" | "japan" | null>).detail;
       setOld(m === "retro");
       setRobot(m === "futur");
       setSanta(m === "noel");
+      setSamurai(m === "japan");
       if (!m) return;
       setHero(false);
       setEvil(false);
@@ -191,7 +195,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
         }, 8200);
         return;
       }
-      setTip(m === "retro" ? "Hein ? Qu'est-ce que tu dis ? … Ah, bonjour petit !" : "SYSTÈME EN LIGNE. Bonjour, humain lecteur.");
+      setTip(m === "retro" ? "Hein ? Qu'est-ce que tu dis ? … Ah, bonjour petit !" : m === "japan" ? "Konnichiwa ! Le samouraï de la lecture est prêt." : "SYSTÈME EN LIGNE. Bonjour, humain lecteur.");
       setTimeout(() => setTip(null), 4500);
     };
     window.addEventListener("memora:theme", on);
@@ -208,6 +212,17 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
     }, 25000);
     return () => clearInterval(id);
   }, [santa]);
+
+  // Bulles du samouraï
+  useEffect(() => {
+    if (!samurai) return;
+    const id = setInterval(() => {
+      if (used.current || busy.current) return;
+      setTip(JAPAN_TIPS[Math.floor(Math.random() * JAPAN_TIPS.length)]);
+      setTimeout(() => setTip(null), 5000);
+    }, 25000);
+    return () => clearInterval(id);
+  }, [samurai]);
 
   // Bulles du robot
   useEffect(() => {
@@ -630,7 +645,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   return (
     <>
-      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}${dragon ? " dragon" : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}`} hidden={open || !!show || !!ride || !!team}>
+      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}${dragon ? " dragon" : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}${samurai ? " samurai" : ""}`} hidden={open || !!show || !!ride || !!team}>
         {flying && (
           <span className="hero-sparkles" aria-hidden="true">
             {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ ["--i" as string]: i } as React.CSSProperties} />)}
@@ -657,7 +672,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
           title={evil ? "La Goutte maléfique" : "Mon assistant"}
         >
           <span className="mascot-body">
-            <Mascot mood={flying ? "happy" : trip === "tug" ? "oops" : lifting ? "talk" : trip === "go" ? "idle" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={carry || lifting || trip === "tug"} dragon={dragon} old={old} robot={robot} santa={santa} />
+            <Mascot mood={flying ? "happy" : trip === "tug" ? "oops" : lifting ? "talk" : trip === "go" ? "idle" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={carry || lifting || trip === "tug"} dragon={dragon} old={old} robot={robot} santa={santa} samurai={samurai} />
           </span>
           <span className="mascot-shadow" aria-hidden="true" />
         </button>
@@ -724,8 +739,8 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
         <span className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <span className="row" style={{ gap: 10 }}>
-            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} hero={hero} evil={evil} buff={buff} dragon={dragon} old={old} robot={robot} santa={santa} />}</span>
-            <strong>{santa ? "Goutte Noël" : robot ? "Goutte 3000" : old ? "Papy Goutte" : evil ? "La Goutte maléfique" : buff ? "Coach Goutte" : dragon ? "Goutte Dragon" : "Mon assistant"}</strong>
+            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} hero={hero} evil={evil} buff={buff} dragon={dragon} old={old} robot={robot} santa={santa} samurai={samurai} />}</span>
+            <strong>{samurai ? "Goutte Samouraï" : santa ? "Goutte Noël" : robot ? "Goutte 3000" : old ? "Papy Goutte" : evil ? "La Goutte maléfique" : buff ? "Coach Goutte" : dragon ? "Goutte Dragon" : "Mon assistant"}</strong>
           </span>
           <button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>Fermer</button>
         </div>

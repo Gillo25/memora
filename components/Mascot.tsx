@@ -44,6 +44,7 @@ export default function Mascot({
   robot = false,
   santa = false,
   brush,
+  samurai = false,
 }: {
   mood?: MascotMood;
   size?: number;
@@ -57,6 +58,7 @@ export default function Mascot({
   old?: boolean; // « Goutte rétro » : grise, vieille, avec une canne
   robot?: boolean; // « Goutte du futur » : robot métallique à visière lumineuse
   santa?: boolean; // « Goutte de Noël » : habit rouge, bonnet, barbe blanche
+  samurai?: boolean; // « Goutte samouraï » : casque, armure rouge et noire, sabre
   brush?: string; // tient un pinceau (couleur de la peinture) ; la pointe est en bas à droite (194, 204)
 }) {
   const id = useId().replace(/:/g, "");
@@ -129,12 +131,13 @@ export default function Mascot({
 
   const closed = blink && (mood === "idle" || mood === "talk" || mood === "surprise" || mood === "oops");
   const g = (n: string) => `m${id}${n}`;
-  if (santa) {
+  if (santa || samurai) {
     robot = false;
     old = false;
   }
+  if (samurai) santa = false;
   if (robot) old = false;
-  if (old || robot || santa) {
+  if (old || robot || santa || samurai) {
     hero = false;
     evil = false;
     buff = false;
@@ -155,7 +158,7 @@ export default function Mascot({
   const P = POSES[pose];
 
   return (
-    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}${dragon ? ` dragon pose-${pose}` : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
+    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}${dragon ? ` dragon pose-${pose}` : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}${samurai ? " samurai" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
       <defs>
         <radialGradient id={g("b")} cx="38%" cy="30%" r="75%">
           <stop offset="0" stopColor={C.b0} />
@@ -271,6 +274,15 @@ export default function Mascot({
               <circle cx="90" cy="154" r="3" fill="#facc15" /><circle cx="90" cy="166" r="3" fill="#facc15" /><circle cx="90" cy="178" r="3" fill="#facc15" />
               <path d="M20 150 C60 138 140 138 180 150" fill="none" stroke="#facc15" strokeWidth="3" />
               <path d="M20 186 C60 178 140 178 180 186 L180 196 C140 188 60 188 20 196 Z" fill="#dc2626" />
+            </g>
+          )}
+          {samurai && (
+            // Armure de plaques laquées rouges lacées de noir et d'or
+            <g clipPath={`url(#${g("c")})`}>
+              <rect x="20" y="168" width="160" height="40" fill="#b91c1c" />
+              <path d="M20 178 H180 M20 188 H180 M20 198 H180" stroke="#111827" strokeWidth="2.5" />
+              {[40, 64, 88, 112, 136, 160].map((x) => <path key={x} d={`M${x} 168 v40`} stroke="#facc15" strokeWidth="1.6" strokeDasharray="3 4" />)}
+              <path d="M20 168 H180" stroke="#111827" strokeWidth="4" />
             </g>
           )}
           {santa && (
@@ -450,6 +462,37 @@ export default function Mascot({
           </g>
         )}
 
+        {samurai && (
+          <g className="m-samurai">
+            {/* Épaulières (sode) */}
+            <g>
+              <path d="M10 128 L44 120 L50 160 L16 168 Z" fill="#b91c1c" stroke="#111827" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M12 140 L46 132 M14 152 L48 144" stroke="#111827" strokeWidth="2" />
+              <path d="M190 128 L156 120 L150 160 L184 168 Z" fill="#b91c1c" stroke="#111827" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M188 140 L154 132 M186 152 L152 144" stroke="#111827" strokeWidth="2" />
+            </g>
+            {/* Sabre (katana) tenu dans la main droite, lame levée */}
+            <g className="m-katana">
+              <path d="M176 128 L198 22" stroke="#475569" strokeWidth="10" strokeLinecap="round" />
+              <path d="M176 128 L198 22" stroke="#e2e8f0" strokeWidth="6.5" strokeLinecap="round" />
+              <path d="M179 126 L199 30" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+              <ellipse cx="174" cy="136" rx="11" ry="4.5" fill="#facc15" stroke="#a16207" strokeWidth="1.5" transform="rotate(-12 174 136)" />
+              <path d="M172 140 L164 176" stroke="#111827" strokeWidth="8" strokeLinecap="round" />
+              <path d="M171 146 l-4 4 M169 154 l-4 4 M167 162 l-4 4" stroke="#fff" strokeWidth="1.5" />
+              <ellipse cx="166" cy="162" rx="12" ry="10" fill={`url(#${g("l")})`} />
+            </g>
+            {/* Casque (kabuto) avec cornes dorées */}
+            <g className="m-kabuto">
+              <path d="M30 98 L170 98 L184 118 L16 118 Z" fill="#b91c1c" stroke="#111827" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M24 108 H176" stroke="#111827" strokeWidth="2" />
+              <path d="M38 100 C32 42 70 4 112 2 C160 0 186 36 170 100 Z" fill="#1f2937" stroke="#111827" strokeWidth="2" />
+              <path d="M60 64 C80 50 122 46 150 60" stroke="#475569" strokeWidth="3" fill="none" opacity=".7" />
+              <path d="M44 92 H160" stroke="#facc15" strokeWidth="5" strokeLinecap="round" />
+              <path d="M100 74 C86 62 70 40 66 10 C80 30 92 44 100 56 C108 44 120 30 134 10 C130 40 114 62 100 74 Z" fill="#facc15" stroke="#a16207" strokeWidth="1.5" strokeLinejoin="round" />
+              <circle cx="100" cy="80" r="7" fill="#b91c1c" stroke="#facc15" strokeWidth="2.5" />
+            </g>
+          </g>
+        )}
         {brush && (
           // Pinceau tenu dans la main droite, pointe vers le bas à droite
           <g className="m-brush">

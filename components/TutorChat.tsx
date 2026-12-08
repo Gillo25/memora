@@ -10,19 +10,21 @@ type Props = { source?: string; page?: string; title?: string; level: "primaire"
 
 export default function TutorChat({ source, page, title, level, suggestions }: Props) {
   // Easter eggs : « Goutte maléfique » (ton de méchant) ou « Goutte musclée » (ton de coach). Même aide.
-  const [persona, setPersona] = useState<"evil" | "buff" | "dragon" | "old" | "robot" | "noel" | "samurai" | null>(null);
+  const [persona, setPersona] = useState<"evil" | "buff" | "dragon" | "old" | "robot" | "noel" | "samurai" | "astral" | null>(null);
   useEffect(() => {
     try {
       setPersona(
-        sessionStorage.getItem("memora_theme") === "japan" ? "samurai" : sessionStorage.getItem("memora_theme") === "noel" ? "noel" : sessionStorage.getItem("memora_theme") === "futur" ? "robot" : sessionStorage.getItem("memora_theme") === "retro" ? "old" : sessionStorage.getItem("memora_evil") === "1" ? "evil" : sessionStorage.getItem("memora_buff") === "1" ? "buff" : sessionStorage.getItem("memora_dragon") === "1" ? "dragon" : null,
+        sessionStorage.getItem("memora_astral") === "1" ? "astral" : sessionStorage.getItem("memora_theme") === "japan" ? "samurai" : sessionStorage.getItem("memora_theme") === "noel" ? "noel" : sessionStorage.getItem("memora_theme") === "futur" ? "robot" : sessionStorage.getItem("memora_theme") === "retro" ? "old" : sessionStorage.getItem("memora_evil") === "1" ? "evil" : sessionStorage.getItem("memora_buff") === "1" ? "buff" : sessionStorage.getItem("memora_dragon") === "1" ? "dragon" : null,
       );
     } catch {}
-    const on = (e: Event) => setPersona((e as CustomEvent<"evil" | "buff" | "dragon" | "old" | "robot" | "noel" | "samurai" | null>).detail);
+    const on = (e: Event) => setPersona((e as CustomEvent<"evil" | "buff" | "dragon" | "old" | "robot" | "noel" | "samurai" | "astral" | null>).detail);
     window.addEventListener("memora:persona", on);
     return () => window.removeEventListener("memora:persona", on);
   }, []);
   const evil = persona === "evil";
-  const greeting = persona === "samurai"
+  const greeting = persona === "astral"
+    ? `Forme ultime activée : je suis la Goutte Astrale. ${title ? `Le livre « ${title} » brille comme une constellation.` : "La bibliothèque est mon ciel étoilé."} Pose ta question : je t'éclaire le chemin, mais c'est toi qui atteins l'étoile de la réponse.`
+    : persona === "samurai"
     ? `Konnichiwa ! La Goutte Samouraï te salue. ${title ? `Notre chemin du jour : « ${title} ».` : "Choisis ton chemin dans la bibliothèque."} Pose ta question : je t'indique la voie, mais c'est ton esprit qui tranche la réponse.`
     : persona === "noel"
     ? `Oh oh oh ! Ici la Goutte Noël. ${title ? `On ouvre ensemble le cadeau « ${title} » ?` : "Quel livre veux-tu déballer aujourd'hui ?"} Pose-moi ta question : je t'offre des indices bien emballés, mais c'est toi qui trouves la réponse.`
@@ -70,7 +72,7 @@ export default function TutorChat({ source, page, title, level, suggestions }: P
     setInput("");
     const history: Msg[] = [...messages, { role: "user", content: q }];
     setMessages([...history, { role: "assistant", content: "" }]);
-    const res = await run("/api/tuteur", { source, page, level, messages: history, persona: persona === "samurai" ? "samourai" : persona === "noel" ? "noel" : persona === "robot" ? "robot" : persona === "old" ? "ancien" : evil ? "mechante" : persona === "buff" ? "coach" : persona === "dragon" ? "maitre" : undefined }, (full) => {
+    const res = await run("/api/tuteur", { source, page, level, messages: history, persona: persona === "astral" ? "astrale" : persona === "samurai" ? "samourai" : persona === "noel" ? "noel" : persona === "robot" ? "robot" : persona === "old" ? "ancien" : evil ? "mechante" : persona === "buff" ? "coach" : persona === "dragon" ? "maitre" : undefined }, (full) => {
       setMessages([...history, { role: "assistant", content: full }]);
     });
     if (!res.ok) {

@@ -25,6 +25,7 @@ const POSES: Record<DragonPose, { la: number[]; ra: number[]; ll: number[]; rl: 
 const BLUE = { b0: "#8be6ff", b1: "#2fb4ff", b2: "#0a6cf0", l0: "#9eeaff", l1: "#1c95f5", cheek: "#7fd6ff", mouth: "#0b4fae", eyeLine: "#3d9cff", shine: "#cfeeff" };
 const OLD = { b0: "#f3f4f6", b1: "#a8b0bb", b2: "#4b5563", l0: "#e5e7eb", l1: "#6b7280", cheek: "#d1d5db", mouth: "#374151", eyeLine: "#6b7280", shine: "#f9fafb" };
 const ROBOT = { b0: "#f1f5f9", b1: "#94a3b8", b2: "#1e293b", l0: "#cbd5e1", l1: "#475569", cheek: "#22d3ee", mouth: "#0f172a", eyeLine: "#22d3ee", shine: "#a5f3fc" };
+const ASTRAL = { b0: "#eafcff", b1: "#38bdf8", b2: "#1e1b8f", l0: "#c7f0ff", l1: "#4f46e5", cheek: "#a5b4fc", mouth: "#1e1b4b", eyeLine: "#38bdf8", shine: "#ffffff" };
 const EVIL = { b0: "#ff6b81", b1: "#c0123c", b2: "#2a0a2e", l0: "#a855f7", l1: "#3b0764", cheek: "#a21caf", mouth: "#1a0012", eyeLine: "#ff2d55", shine: "#ff8fa3" };
 
 /**
@@ -45,6 +46,7 @@ export default function Mascot({
   santa = false,
   brush,
   samurai = false,
+  astral = false,
 }: {
   mood?: MascotMood;
   size?: number;
@@ -58,6 +60,7 @@ export default function Mascot({
   old?: boolean; // « Goutte rétro » : grise, vieille, avec une canne
   robot?: boolean; // « Goutte du futur » : robot métallique à visière lumineuse
   santa?: boolean; // « Goutte de Noël » : habit rouge, bonnet, barbe blanche
+  astral?: boolean; // « Goutte Astrale » (forme ultime) : corps cosmique, ailes de lumière, auréole
   samurai?: boolean; // « Goutte samouraï » : casque, armure rouge et noire, sabre
   brush?: string; // tient un pinceau (couleur de la peinture) ; la pointe est en bas à droite (194, 204)
 }) {
@@ -131,19 +134,23 @@ export default function Mascot({
 
   const closed = blink && (mood === "idle" || mood === "talk" || mood === "surprise" || mood === "oops");
   const g = (n: string) => `m${id}${n}`;
-  if (santa || samurai) {
+  if (astral) {
+    samurai = false;
+    santa = false;
+  }
+  if (santa || samurai || astral) {
     robot = false;
     old = false;
   }
   if (samurai) santa = false;
   if (robot) old = false;
-  if (old || robot || santa || samurai) {
+  if (old || robot || santa || samurai || astral) {
     hero = false;
     evil = false;
     buff = false;
     dragon = false;
   }
-  const C = robot ? ROBOT : old ? OLD : evil ? EVIL : BLUE;
+  const C = astral ? ASTRAL : robot ? ROBOT : old ? OLD : evil ? EVIL : BLUE;
   if (evil) hero = false;
   if (buff) {
     hero = false;
@@ -158,7 +165,7 @@ export default function Mascot({
   const P = POSES[pose];
 
   return (
-    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}${dragon ? ` dragon pose-${pose}` : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}${samurai ? " samurai" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
+    <svg ref={root} className={`mascot-svg mood-${mood}${hero ? " hero" : ""}${evil ? " evil" : ""}${buff ? " buff" : ""}${lift ? " lift" : ""}${dragon ? ` dragon pose-${pose}` : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}${samurai ? " samurai" : ""}${astral ? " astral" : ""}`} viewBox="0 0 200 220" width={size} height={size * 1.1} aria-hidden="true">
       <defs>
         <radialGradient id={g("b")} cx="38%" cy="30%" r="75%">
           <stop offset="0" stopColor={C.b0} />
@@ -168,6 +175,16 @@ export default function Mascot({
         <radialGradient id={g("l")} cx="40%" cy="30%" r="80%">
           <stop offset="0" stopColor={C.l0} />
           <stop offset="1" stopColor={C.l1} />
+        </radialGradient>
+        <linearGradient id={g("w")} x1="1" y1="0" x2="0" y2="0">
+          <stop offset="0" stopColor="#e0f7ff" stopOpacity=".95" />
+          <stop offset=".45" stopColor="#67e8f9" stopOpacity=".75" />
+          <stop offset="1" stopColor="#8b5cf6" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id={g("au")} cx="50%" cy="55%" r="50%">
+          <stop offset="0" stopColor="#bae6fd" stopOpacity=".9" />
+          <stop offset=".55" stopColor="#6366f1" stopOpacity=".35" />
+          <stop offset="1" stopColor="#6366f1" stopOpacity="0" />
         </radialGradient>
         <clipPath id={g("c")}>
           <path d="M100 56 C124 52 138 40 138 24 C138 14 146 10 152 16 C160 26 158 50 144 70 C162 88 170 110 170 136 C170 176 140 200 100 200 C60 200 30 176 30 136 C30 92 62 60 100 56 Z" />
@@ -248,6 +265,40 @@ export default function Mascot({
             <path d="M112 66 C118 52 126 42 138 38 C136 52 134 64 128 76 Z" fill="#3b0764" stroke="#a855f7" strokeWidth="3" strokeLinejoin="round" />
           </g>
         )}
+        {astral && (
+          // Aura de flammes, ailes en lames de lumière et éclairs (derrière le corps)
+          <g className="m-astral-back">
+            <ellipse className="m-astral-aura" cx="100" cy="130" rx="130" ry="125" fill={`url(#${g("au")})`} />
+            <path className="m-flame" d="M100 -6 C114 22 126 14 132 -16 C144 20 168 30 176 58 C196 78 200 120 192 150 C200 186 176 222 100 230 C24 222 0 186 8 150 C0 120 4 78 24 58 C32 30 56 20 68 -16 C74 14 86 22 100 -6 Z" fill="#7dd3fc" opacity=".32" />
+            <path className="m-flame f2" d="M100 10 C112 34 122 26 128 4 C138 34 158 44 164 66 C182 86 184 122 178 150 C184 180 164 210 100 216 C36 210 16 180 22 150 C16 122 18 86 36 66 C42 44 62 34 72 4 C78 26 88 34 100 10 Z" fill="#e0f2fe" opacity=".35" />
+            {[-1, 1].map((side) => (
+              <g key={side} transform={side === 1 ? "translate(200 0) scale(-1 1)" : undefined}>
+                <g className="m-wing">
+                  {[
+                    [56, 104, -46, 34, 16],
+                    [52, 120, -70, 84, 18],
+                    [52, 138, -72, 136, 16],
+                    [56, 154, -50, 190, 14],
+                  ].map(([rx, ry, tx, ty, w], i) => (
+                    <path
+                      key={i}
+                      d={`M${rx} ${ry} Q${(rx + tx) / 2} ${(ry + ty) / 2 - w} ${tx} ${ty} Q${(rx + tx) / 2 + w * 0.4} ${(ry + ty) / 2 + w * 0.6} ${rx} ${ry + w}`}
+                      fill={`url(#${g("w")})`}
+                      stroke="#e0f7ff"
+                      strokeWidth="1.6"
+                      strokeOpacity=".85"
+                    />
+                  ))}
+                </g>
+              </g>
+            ))}
+            <g className="m-sparks" fill="none" stroke="#e0f7ff" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
+              <path d="M10 70 l10 8 l-6 6 l12 10" />
+              <path d="M188 190 l-10 -6 l6 -8 l-12 -8" style={{ animationDelay: ".35s" }} />
+              <path d="M178 40 l-6 12 l8 2 l-6 14" style={{ animationDelay: ".7s" }} />
+            </g>
+          </g>
+        )}
         {robot && (
           // Antenne avec lumière qui clignote
           <g className="m-antenna">
@@ -274,6 +325,18 @@ export default function Mascot({
               <circle cx="90" cy="154" r="3" fill="#facc15" /><circle cx="90" cy="166" r="3" fill="#facc15" /><circle cx="90" cy="178" r="3" fill="#facc15" />
               <path d="M20 150 C60 138 140 138 180 150" fill="none" stroke="#facc15" strokeWidth="3" />
               <path d="M20 186 C60 178 140 178 180 186 L180 196 C140 188 60 188 20 196 Z" fill="#dc2626" />
+            </g>
+          )}
+          {astral && (
+            // Ciel étoilé et nébuleuse à l'intérieur du corps, marques lumineuses
+            <g clipPath={`url(#${g("c")})`} className="m-astral-body">
+              <ellipse cx="130" cy="180" rx="50" ry="24" fill="#a78bfa" opacity=".45" />
+              <ellipse cx="66" cy="190" rx="40" ry="16" fill="#22d3ee" opacity=".3" />
+              {[[60, 90], [140, 100], [48, 176], [150, 186], [118, 72], [82, 196], [168, 150], [36, 140], [126, 200], [104, 186]].map(([x, y], i) => (
+                <circle key={i} className="m-twinkle" cx={x} cy={y} r={i % 3 ? 1.6 : 2.6} fill="#fff" style={{ animationDelay: `${i * 0.23}s` }} />
+              ))}
+              <path d="M48 160 l16 -5 M48 170 l14 -2 M152 160 l-16 -5 M152 170 l-14 -2" stroke="#67e8f9" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M100 82 l9 12 l-9 12 l-9 -12 Z" fill="#fde68a" stroke="#fff" strokeWidth="1.5" className="m-gem" />
             </g>
           )}
           {samurai && (
@@ -462,6 +525,18 @@ export default function Mascot({
           </g>
         )}
 
+        {astral && (
+          <g className="m-astral-front">
+            {/* Auréole dorée au-dessus de la tête */}
+            <ellipse className="m-halo" cx="112" cy="-4" rx="44" ry="10" fill="none" stroke="#fde68a" strokeWidth="5" transform="rotate(-8 112 -4)" />
+            {/* Étoiles en orbite */}
+            <g className="m-orbit">
+              {[0, 120, 240].map((a) => (
+                <path key={a} transform={`rotate(${a} 100 130) translate(100 20)`} d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5 Z" fill="#fff" />
+              ))}
+            </g>
+          </g>
+        )}
         {samurai && (
           <g className="m-samurai">
             {/* Épaulières (sode) */}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import UltimateShow from "./UltimateShow";
 import Mascot, { type DragonPose, type MascotMood } from "./Mascot";
 
 const TIPS = [
@@ -15,6 +16,8 @@ const SECRET = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "Ar
 const SECRET_EVIL = ["ArrowRight", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp"];
 const BUFF_WORD = "memora"; // taper « memora » (hors d'un champ de texte) réveille la « Goutte musclée »
 const BUFF_TIPS = ["Allez, encore une page !", "On ne lâche rien !", "Tes neurones aussi ont besoin d'entraînement !", "Pas de pause avant la fin du chapitre !", "Un devoir par jour, et tu deviens imbattable !"];
+const ULTIMATE_WORD = "ultime"; // taper « ultime » : séquence finale et forme « Goutte Astrale »
+const ASTRAL_TIPS = ["Chaque page lue allume une étoile.", "Forme astrale : ta curiosité est ma puissance.", "Même les étoiles ont commencé par une étincelle. Lis une page !", "L'univers est un grand livre. On l'ouvre ?"];
 const TEAM_WORD = "team"; // taper « team » : la goutte peint les prénoms de l'équipe au pinceau
 const TEAM = [
   { name: "Gilbert", color: "#1d6fe0" },
@@ -63,7 +66,13 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
   const [robot, setRobot] = useState(false); // mode « futur » (ville néon gérée par RetroMode)
   const [santa, setSanta] = useState(false); // mode « noel » (neige gérée par RetroMode)
   const [samurai, setSamurai] = useState(false); // mode « japan » (décor géré par RetroMode)
-  const [ride, setRide] = useState(0); // tour en traîneau en cours (clé d'animation)
+  const [ride, setRide] = useState(0);
+  const [astral, setAstral] = useState(false); // forme ultime (après « ultime »)
+  const [ultimate, setUltimate] = useState(false); // séquence de film en cours
+  const astralRef = useRef(false);
+  useEffect(() => {
+    astralRef.current = astral;
+  }, [astral]); // tour en traîneau en cours (clé d'animation)
   const [show, setShow] = useState<null | { pose: DragonPose; phase: "enter" | "combo" | "finale" | "impact" | "exit"; n: number }>(null);
   const fighterRef = useRef<HTMLDivElement>(null);
   const painterRef = useRef<HTMLDivElement>(null);
@@ -153,10 +162,50 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   // Prévient le chat (message d'accueil et ton de l'IA) quand la goutte change de personnage
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("memora:persona", { detail: samurai ? "samurai" : santa ? "noel" : robot ? "robot" : old ? "old" : evil ? "evil" : buff ? "buff" : dragon ? "dragon" : null }));
+    window.dispatchEvent(new CustomEvent("memora:persona", { detail: astral ? "astral" : samurai ? "samurai" : santa ? "noel" : robot ? "robot" : old ? "old" : evil ? "evil" : buff ? "buff" : dragon ? "dragon" : null }));
     // Une transformation de la goutte éteint le mode rétro
-    if (evil || buff || dragon || hero) window.dispatchEvent(new Event("memora:retro-off"));
-  }, [evil, buff, dragon, hero, old, robot, santa, samurai]);
+    if (evil || buff || dragon || hero || astral) window.dispatchEvent(new Event("memora:retro-off"));
+  }, [evil, buff, dragon, hero, old, robot, santa, samurai, astral]);
+
+  // Une autre transformation remplace la forme astrale
+  useEffect(() => {
+    if (!(hero || evil || buff || dragon || old || robot || santa || samurai)) return;
+    setAstral(false);
+    try {
+      sessionStorage.setItem("memora_astral", "0");
+    } catch {}
+  }, [hero, evil, buff, dragon, old, robot, santa, samurai]);
+
+  // Bulles de la Goutte Astrale
+  useEffect(() => {
+    if (!astral) return;
+    const id = setInterval(() => {
+      if (used.current || busy.current) return;
+      setTip(ASTRAL_TIPS[Math.floor(Math.random() * ASTRAL_TIPS.length)]);
+      setTimeout(() => setTip(null), 5000);
+    }, 25000);
+    return () => clearInterval(id);
+  }, [astral]);
+
+  // Fin de la séquence « ultime » : la goutte garde sa forme astrale
+  function endUltimate() {
+    setUltimate(false);
+    setHero(false);
+    setEvil(false);
+    setBuff(false);
+    setDragon(false);
+    try {
+      for (const k of ["memora_hero", "memora_evil", "memora_buff", "memora_dragon"]) sessionStorage.setItem(k, "0");
+      sessionStorage.setItem("memora_astral", "1");
+    } catch {}
+    window.dispatchEvent(new Event("memora:retro-off"));
+    setAstral(true);
+    busy.current = false;
+    setJump(true);
+    setTimeout(() => setJump(false), 700);
+    setTip("Forme ultime : Goutte Astrale. Ensemble, on va lire jusqu'aux étoiles !");
+    setTimeout(() => setTip(null), 5500);
+  }
 
   // Thèmes « retro » et « futur » (gérés par RetroMode) : la goutte devient vieille ou robot, les autres déguisements s'enlèvent
   useEffect(() => {
@@ -254,6 +303,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
       setEvil(sessionStorage.getItem("memora_evil") === "1");
       setBuff(sessionStorage.getItem("memora_buff") === "1");
       setDragon(sessionStorage.getItem("memora_dragon") === "1");
+      setAstral(sessionStorage.getItem("memora_astral") === "1");
     } catch {}
     const save = (k: string, v: boolean) => {
       try {
@@ -273,6 +323,21 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       keys = [...keys, e.key].slice(-8);
       typed = (typed + (e.key.length === 1 ? e.key.toLowerCase() : " ")).slice(-8);
+      if (typed.endsWith(ULTIMATE_WORD)) {
+        typed = "";
+        if (busy.current) return;
+        if (astralRef.current) {
+          setAstral(false);
+          save("memora_astral", false);
+          say("La Goutte Astrale retourne parmi les étoiles. À bientôt !");
+          return;
+        }
+        busy.current = true;
+        setOpen(false);
+        setTip(null);
+        setUltimate(true);
+        return;
+      }
       if (typed.endsWith(TEAM_WORD)) {
         typed = "";
         if (!busy.current) setTimeout(() => paintTeam(say), 30);
@@ -645,7 +710,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
 
   return (
     <>
-      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}${dragon ? " dragon" : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}${samurai ? " samurai" : ""}`} hidden={open || !!show || !!ride || !!team}>
+      <div className={`mascot-dock${flying ? " flying" : ""}${evil ? " evil" : ""}${morphing ? " morphing" : ""}${buff ? " buff" : ""}${lifting ? " squatting" : ""}${trip ? " traveling" : ""}${dragon ? " dragon" : ""}${old ? " old" : ""}${robot ? " robot" : ""}${santa ? " santa" : ""}${samurai ? " samurai" : ""}${astral ? " astral" : ""}`} hidden={open || !!show || !!ride || !!team || ultimate}>
         {flying && (
           <span className="hero-sparkles" aria-hidden="true">
             {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ ["--i" as string]: i } as React.CSSProperties} />)}
@@ -672,7 +737,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
           title={evil ? "La Goutte maléfique" : "Mon assistant"}
         >
           <span className="mascot-body">
-            <Mascot mood={flying ? "happy" : trip === "tug" ? "oops" : lifting ? "talk" : trip === "go" ? "idle" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={carry || lifting || trip === "tug"} dragon={dragon} old={old} robot={robot} santa={santa} samurai={samurai} />
+            <Mascot mood={flying ? "happy" : trip === "tug" ? "oops" : lifting ? "talk" : trip === "go" ? "idle" : mood} size={68} hero={hero} evil={evil} buff={buff} lift={carry || lifting || trip === "tug"} dragon={dragon} old={old} robot={robot} santa={santa} samurai={samurai} astral={astral} />
           </span>
           <span className="mascot-shadow" aria-hidden="true" />
         </button>
@@ -688,6 +753,7 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
           {show.phase === "impact" && <span className="dragon-shout">HAAA !</span>}
         </div>
       )}
+      {ultimate && <UltimateShow onDone={endUltimate} />}
       {team && (
         <div className={`team-stage ${team.phase}`} aria-hidden="true">
           <svg width="0" height="0" style={{ position: "absolute" }}>
@@ -739,8 +805,8 @@ export default function AssistantDock({ children, tips = TIPS }: { children: Rea
         <span className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <span className="row" style={{ gap: 10 }}>
-            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} hero={hero} evil={evil} buff={buff} dragon={dragon} old={old} robot={robot} santa={santa} samurai={samurai} />}</span>
-            <strong>{samurai ? "Goutte Samouraï" : santa ? "Goutte Noël" : robot ? "Goutte 3000" : old ? "Papy Goutte" : evil ? "La Goutte maléfique" : buff ? "Coach Goutte" : dragon ? "Goutte Dragon" : "Mon assistant"}</strong>
+            <span className="mascot-mini">{open && <Mascot mood={ai} size={44} hero={hero} evil={evil} buff={buff} dragon={dragon} old={old} robot={robot} santa={santa} samurai={samurai} astral={astral} />}</span>
+            <strong>{astral ? "Goutte Astrale" : samurai ? "Goutte Samouraï" : santa ? "Goutte Noël" : robot ? "Goutte 3000" : old ? "Papy Goutte" : evil ? "La Goutte maléfique" : buff ? "Coach Goutte" : dragon ? "Goutte Dragon" : "Mon assistant"}</strong>
           </span>
           <button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>Fermer</button>
         </div>

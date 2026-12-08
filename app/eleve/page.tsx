@@ -27,25 +27,26 @@ export default async function ElevePage() {
   return (
     <Shell user={user} active="/eleve">
       <div className="stack" style={{ gap: 4 }}>
-        <span className="kicker">{level === "primaire" ? `Bonjour ${first} 👋` : `Salut ${first} 👋`} · {user.classLabel}</span>
-        <h1>Ma bibliothèque</h1>
-        <p className="muted">Des livres choisis pour ton niveau. Ouvre-en un, ou demande à la goutte de t'en conseiller un.</p>
+        <span className="kicker">{level === "primaire" ? "Bonjour" : "Salut"} {first} · {user.classLabel?.split(" · ")[0]}</span>
+        <h1 style={{ marginTop: 6 }}>Ma bibliothèque</h1>
+        <p className="muted" style={{ marginTop: 10, maxWidth: "58ch" }}>Des livres choisis pour ton niveau. Ouvre-en un, ou demande à la goutte de t'en conseiller un.</p>
       </div>
       {unseen > 0 && (
         <Link href="/eleve/devoirs" className="notif-banner">
           <span className="nav-badge">{unseen}</span>
-          <span><strong>{unseen === 1 ? "1 nouveauté" : `${unseen} nouveautés`}</strong> de ton enseignant · Voir dans « Mes devoirs » →</span>
+          <span><strong>{unseen === 1 ? "1 nouveauté" : `${unseen} nouveautés`}</strong> de {shared[0]?.teacherName ?? "ton enseignant·e"}</span>
+          <span className="go">Mes devoirs →</span>
         </Link>
       )}
       {recommended.length > 0 && (
-        <section className="stack" style={{ gap: 10 }}>
-          <h2 style={{ fontSize: 22 }}>⭐ Recommandés par ton enseignant</h2>
+        <section className="stack lib-section" style={{ gap: 14 }}>
+          <h2>Recommandés par ton enseignant·e</h2>
           <Library books={recommended} />
         </section>
       )}
       {pdfs.length > 0 && (
-        <section className="stack" style={{ gap: 10 }}>
-          <h2 style={{ fontSize: 22 }}>📚 Livres de ma classe</h2>
+        <section className="stack lib-section" style={{ gap: 14 }}>
+          <h2>Livres de ma classe</h2>
           <div className="pdf-books">
             {pdfs.map((b) => (
               <Link key={b.id} href={`/livre-pdf/${b.id}`} className="pdf-book">
@@ -60,8 +61,10 @@ export default async function ElevePage() {
           </div>
         </section>
       )}
-      <LibrarySearch defaultSource="vikidia" compact />
-      <Library books={booksFor(level)} />
+      <section className="stack lib-section" style={{ gap: 16, marginTop: 24 }}>
+        <LibrarySearch defaultSource={level === "primaire" ? "vikidia" : "wikipedia"} heading="Tous les livres" />
+        <Library books={booksFor(level)} />
+      </section>
       <AssistantDock tips={["Je te conseille un livre ?", "Tu veux réviser ? Clique sur moi !", "Je peux te résumer une page !"]}>
         <TutorChat level={level} suggestions={homeSuggestions(level, recommended[0])} />
       </AssistantDock>

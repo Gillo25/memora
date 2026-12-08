@@ -11,24 +11,23 @@ export default async function ConnexionPage({ searchParams }: { searchParams: Pr
   const user = await currentUser();
   if (user) redirect(homeFor(user));
   return (
-    <>
-      <header className="topbar">
-        <div className="wrap">
-          <Link href="/" className="brand"><img src="/logo-m.webp" alt="" /><span>Memora</span></Link>
-          <Link href="/" style={{ color: "var(--body)", textDecoration: "none" }}>← Accueil</Link>
-        </div>
+    <div className="home">
+      <header className="home-wrap" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 18, paddingBottom: 18 }}>
+        <Link href="/" className="brand"><img src="/logo-m.webp" alt="" /><span>Memora</span></Link>
+        <Link href="/" style={{ color: "var(--body)", textDecoration: "none", fontSize: 16 }}>← Accueil</Link>
       </header>
-      <main className="wrap" style={{ padding: "48px 24px", display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start", justifyContent: "center" }}>
-        <section className="card stack" style={{ flex: "1 1 360px", maxWidth: 460 }}>
-          <h1 style={{ fontSize: 34 }}>Connexion</h1>
-          <p className="muted">Les élèves reçoivent leur identifiant et leur mot de passe de leur enseignant·e.</p>
-          {expire && <p className="info" role="status">Tu as été déconnecté après 30 minutes sans activité. Reconnecte-toi pour continuer.</p>}
+      <main className="home-wrap login-grid">
+        <section className="card">
+          <h1 className="login-h1">Connexion</h1>
+          <p className="login-intro">Ton identifiant et ton mot de passe te sont donnés par ton enseignant·e.</p>
+          {expire && <p className="info" role="status" style={{ marginBottom: 16 }}>Tu as été déconnecté après 30 minutes sans activité. Reconnecte-toi pour continuer.</p>}
           <LoginForm />
         </section>
-        <section id="demo" className="card stack" style={{ flex: "1 1 320px", maxWidth: 460 }}>
-          <h2 style={{ fontSize: 22 }}>Comptes de démonstration</h2>
-          <p className="small muted">Mot de passe pour tous : <strong>memora2026</strong></p>
-          <p className="small muted">Ou entrez directement dans un espace :</p>
+        <section id="demo" style={{ padding: "8px 4px" }}>
+          <h2 style={{ fontSize: 21, fontWeight: 700, letterSpacing: 0 }}>Comptes de démonstration</h2>
+          <p style={{ fontSize: 15, margin: "8px 0 18px", color: "var(--muted)" }}>
+            Mot de passe : <strong style={{ color: "var(--ink)" }}>memora2026</strong>, ou entrez directement :
+          </p>
           <form action={demoLogin} className="stack" style={{ gap: 8 }}>
             {[
               ["lea", "Élève primaire (6P)"],
@@ -38,7 +37,7 @@ export default async function ConnexionPage({ searchParams }: { searchParams: Pr
               ["dubois", "Parent de Léa"],
               ["admin", "Administrateur"],
             ].map(([id, label]) => (
-              <button key={id} type="submit" name="compte" value={id} className="btn ghost" style={{ justifyContent: "space-between" }}>
+              <button key={id} type="submit" name="compte" value={id} className="demo-btn">
                 <span>{label}</span>
                 <code>{id}</code>
               </button>
@@ -46,6 +45,6 @@ export default async function ConnexionPage({ searchParams }: { searchParams: Pr
           </form>
         </section>
       </main>
-    </>
+    </div>
   );
 }

@@ -52,7 +52,7 @@ export default async function CalendrierPage({ searchParams }: { searchParams: P
         <h1 style={{ marginTop: 6 }}>{longDay(today)}</h1>
         <p className="muted" style={{ marginTop: 10 }}>
           {isTeacher
-            ? "Vos partages (début et date à rendre) et vos propres entrées : personnelles ou partagées avec la classe."
+            ? "Vos partages (début et date à rendre) et vos propres entrées : visibles par vous seul ou par tout le monde."
             : user.role === "parent"
               ? "Les livres, activités et quiz donnés à votre enfant, avec leur date de fin."
               : "Tes livres, activités et quiz, le jour où ils sont à rendre, et les dates données par ton enseignant·e."}
@@ -99,7 +99,7 @@ export default async function CalendrierPage({ searchParams }: { searchParams: P
             <span className="cal-chip fin">À rendre</span> date de fin ·{" "}
             {isTeacher ? (
               <>
-                <span className="cal-chip perso">Personnel</span> vous seul · <span className="cal-chip classe">Partagé</span> visible par la classe
+                <span className="cal-chip perso">Moi</span> visible par moi · <span className="cal-chip classe">Tout le monde</span> visible par la classe et les parents
               </>
             ) : (
               <>

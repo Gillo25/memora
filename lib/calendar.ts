@@ -41,7 +41,7 @@ function link(user: User, s: Share) {
 }
 
 function noteEvent(n: AgendaNote, forTeacher: boolean, own: boolean): CalEvent {
-  const who = forTeacher ? (n.visibility === "classe" ? `Partagé avec la classe ${n.classLabel ?? ""}`.trim() : "Personnel (vous seul)") : `Classe · ${n.teacherName}`;
+  const who = forTeacher ? (n.visibility === "classe" ? `Visible par tout le monde · classe ${n.classLabel ?? ""}`.trim() : "Visible par moi") : `Classe · ${n.teacherName}`;
   return {
     id: `note-${n.id}`,
     day: n.date,

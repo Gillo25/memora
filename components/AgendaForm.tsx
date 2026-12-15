@@ -33,7 +33,7 @@ export default function AgendaForm({ defaultDate, classes }: { defaultDate: stri
     setTitle("");
     setTime("");
     setDetails("");
-    setMsg({ ok: true, text: visibility === "classe" ? "Ajouté et partagé avec la classe." : "Ajouté à votre calendrier personnel." });
+    setMsg({ ok: true, text: visibility === "classe" ? "Ajouté : visible par tout le monde." : "Ajouté : visible seulement par vous." });
     router.refresh();
   }
 
@@ -66,12 +66,12 @@ export default function AgendaForm({ defaultDate, classes }: { defaultDate: stri
       <span className="small">Visible par</span>
       <div className="agenda-vis" role="radiogroup" aria-label="Visibilité">
         <button type="button" role="radio" aria-checked={visibility === "perso"} className={visibility === "perso" ? "on" : ""} onClick={() => setVisibility("perso")}>
-          <b>🔒 Personnel</b>
-          <small>Vous seul</small>
+          <b>🔒 Moi</b>
+          <small>Seulement vous</small>
         </button>
         <button type="button" role="radio" aria-checked={visibility === "classe"} className={visibility === "classe" ? "on" : ""} onClick={() => setVisibility("classe")} disabled={!classes.length}>
-          <b>👥 Partagé</b>
-          <small>Élèves et parents</small>
+          <b>👥 Tout le monde</b>
+          <small>Élèves et parents de la classe</small>
         </button>
       </div>
       {visibility === "classe" && classes.length > 1 && (

@@ -2,6 +2,8 @@ import Link from "next/link";
 import Shell from "@/components/Shell";
 import { requireUser } from "@/lib/session";
 import { dayKey, eventsFor, TZ, type CalEvent } from "@/lib/calendar";
+import { classesFor } from "@/lib/directory";
+import AgendaForm, { DeleteNote } from "@/components/AgendaForm";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +12,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const key = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const chip = (e: CalEvent) => (e.type === "fin" ? "À rendre" : e.type === "debut" ? "Début" : e.label ?? "");
+const when = (e: CalEvent) => (e.kind === "agenda" ? e.hour ?? "Toute la journée" : time(e.at));
 const longDay = (k: string) =>
   cap(new Date(`${k}T12:00:00Z`).toLocaleDateString("fr-CH", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(",", ""));
 
@@ -37,8 +41,9 @@ export default async function CalendrierPage({ searchParams }: { searchParams: P
   const next = month === 11 ? `${y + 1}-01` : `${y}-${pad(month + 2)}`;
   const title = first.toLocaleDateString("fr-CH", { month: "long", year: "numeric", timeZone: "UTC" });
   const dayEvents = byDay.get(selected) ?? [];
-  const upcoming = events.filter((e) => e.type === "fin" && e.day >= today).slice(0, 5);
+  const upcoming = events.filter((e) => e.deadline && e.day >= today).sort((a, b) => a.day.localeCompare(b.day) || a.at.localeCompare(b.at)).slice(0, 6);
   const isTeacher = user.role === "enseignant" || user.role === "admin";
+  const classes = isTeacher ? (await classesFor(user).catch(() => [])).map((c) => ({ id: c.id, label: c.label })) : [];
 
   return (
     <Shell user={user} active="/calendrier">
@@ -47,10 +52,10 @@ export default async function CalendrierPage({ searchParams }: { searchParams: P
         <h1 style={{ marginTop: 6 }}>{longDay(today)}</h1>
         <p className="muted" style={{ marginTop: 10 }}>
           {isTeacher
-            ? "Vos partages : date de début (envoi) et date de fin (à rendre)."
+            ? "Vos partages (début et date à rendre) et vos propres entrées : personnelles ou partagées avec la classe."
             : user.role === "parent"
               ? "Les livres, activités et quiz donnés à votre enfant, avec leur date de fin."
-              : "Tes livres, activités et quiz, et le jour où ils sont à rendre."}
+              : "Tes livres, activités et quiz, le jour où ils sont à rendre, et les dates données par ton enseignant·e."}
         </p>
       </div>
 
@@ -78,7 +83,7 @@ export default async function CalendrierPage({ searchParams }: { searchParams: P
                   <span className="cal-num">{Number(k.slice(8))}</span>
                   <span className="cal-events">
                     {(byDay.get(k) ?? []).slice(0, 2).map((e) => (
-                      <span key={e.id} className={`cal-chip ${e.type}`}>{e.type === "fin" ? "À rendre" : "Début"} · {e.title}</span>
+                      <span key={e.id} className={`cal-chip ${e.type}`}>{chip(e)} · {e.title}</span>
                     ))}
                     {(byDay.get(k)?.length ?? 0) > 2 && <span className="cal-more">+{byDay.get(k)!.length - 2}</span>}
                   </span>
@@ -91,7 +96,16 @@ export default async function CalendrierPage({ searchParams }: { searchParams: P
           </div>
           <p className="small muted cal-legend">
             <span className="cal-chip debut">Début</span> le livre, l'activité ou le quiz est donné ·{" "}
-            <span className="cal-chip fin">À rendre</span> date de fin
+            <span className="cal-chip fin">À rendre</span> date de fin ·{" "}
+            {isTeacher ? (
+              <>
+                <span className="cal-chip perso">Personnel</span> vous seul · <span className="cal-chip classe">Partagé</span> visible par la classe
+              </>
+            ) : (
+              <>
+                <span className="cal-chip classe">Échéance</span> date donnée par l'enseignant·e
+              </>
+            )}
           </p>
         </section>
 
@@ -104,24 +118,32 @@ export default async function CalendrierPage({ searchParams }: { searchParams: P
               <ul className="cal-list">
                 {dayEvents.map((e) => (
                   <li key={e.id}>
-                    <span className={`cal-chip ${e.type}`}>{e.type === "fin" ? `À rendre · ${time(e.at)}` : `Début · ${time(e.at)}`}</span>
+                    <span className={`cal-chip ${e.type}`}>{chip(e)} · {when(e)}</span>
                     {e.href ? <Link href={e.href}><strong>{e.title}</strong></Link> : <strong>{e.title}</strong>}
+                    {e.details && <span className="small">{e.details}</span>}
                     <span className="small muted">{e.detail}</span>
+                    {e.noteId && <DeleteNote id={e.noteId} />}
                   </li>
                 ))}
               </ul>
             )}
           </section>
+          {isTeacher && (
+            <section className="card stack" style={{ gap: 12 }} id="ajouter">
+              <h2 style={{ fontSize: 20 }}>Ajouter au calendrier</h2>
+              <AgendaForm defaultDate={selected} classes={classes} />
+            </section>
+          )}
           <section className="card stack" style={{ gap: 12 }}>
             <h2 style={{ fontSize: 20 }}>Prochaines échéances</h2>
             {!upcoming.length ? (
-              <p className="muted small">Aucune date de fin à venir.</p>
+              <p className="muted small">Aucune échéance à venir.</p>
             ) : (
               <ul className="cal-list">
                 {upcoming.map((e) => (
                   <li key={e.id}>
                     <Link href={`/calendrier?m=${e.day.slice(0, 7)}&d=${e.day}`} className="small" style={{ fontWeight: 700 }}>
-                      {e.day === today ? "Aujourd'hui" : longDay(e.day)} · {time(e.at)}
+                      {e.day === today ? "Aujourd'hui" : longDay(e.day)} · {when(e)}
                     </Link>
                     {e.href ? <Link href={e.href}><strong>{e.title}</strong></Link> : <strong>{e.title}</strong>}
                     <span className="small muted">{e.detail}</span>

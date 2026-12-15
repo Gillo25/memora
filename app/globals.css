@@ -1258,3 +1258,21 @@ html:is(.skin-evil, .skin-astral) a { color: var(--primary-dark); }
   .cp-q-head { grid-template-columns: auto 1fr auto; }
   .cp-q-bar, .cp-q-count { display: none; }
 }
+
+/* Agenda enseignant (calendrier) */
+.cal-chip.perso { background: #ede9fe; color: #5b21b6; }
+.cal-chip.classe { background: #dcfce7; color: #166534; }
+.agenda-form label, .agenda-form > span.small { font-weight: 700; color: var(--ink); }
+.agenda-form input, .agenda-form textarea, .agenda-form select { width: 100%; }
+.agenda-row { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+.agenda-row input { min-width: 0; }
+.agenda-vis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.agenda-vis button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; font: inherit; cursor: pointer; text-align: left; transition: border-color .15s, background .15s; }
+.agenda-vis button b { font-size: 14px; color: var(--ink); }
+.agenda-vis button small { font-size: 12px; color: var(--muted); }
+.agenda-vis button.on { border-color: var(--primary); background: var(--tint); }
+.agenda-vis button:disabled { opacity: .5; cursor: not-allowed; }
+.agenda-ok { color: #15803d; font-weight: 600; }
+.agenda-err { color: #b91c1c; font-weight: 600; }
+.agenda-del { font: inherit; font-size: 12.5px; font-weight: 700; color: #b91c1c; background: none; border: 0; padding: 2px 0; cursor: pointer; }
+.agenda-del:hover { text-decoration: underline; }

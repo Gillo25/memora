@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Markdown from "@/components/Markdown";
 import { useStream } from "@/components/useStream";
 import SharePanel, { type ShareClass } from "@/components/SharePanel";
@@ -40,6 +40,20 @@ export default function Generator({ catalog, defaultLevel, classes }: { catalog:
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [quizLoading, setQuizLoading] = useState(false);
   const [count, setCount] = useState(8);
+  // Pré-remplissage depuis le suivi de classe (?livre=…&type=…&consigne=…)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const book = catalog.find((b) => b.page === q.get("livre"));
+    if (book) {
+      if (!book.levels.includes(level)) setLevel(book.levels[0] as "primaire" | "co");
+      setChoice(`${book.source}|${book.page}`);
+    }
+    const t = q.get("type");
+    if (t && TYPES.some((x) => x.id === t)) setType(t);
+    const c = q.get("consigne");
+    if (c) setConsigne(c.slice(0, 300));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const isQuiz = type === "quiz";
   const busy = loading || quizLoading;
   const resourceTitle = custom.trim() || options.find((b) => `${b.source}|${b.page}` === choice)?.title || "";
